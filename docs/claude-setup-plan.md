@@ -461,3 +461,34 @@ Approved by the human. Adds to §3 (components) and §4 (close gate).
   reruns the workflow until N in a row; a red rerun stops without merging.
 - Unchanged: the human's model choice for the main session (Opus also for Pair, for code quality);
   `java-mentor` and `code-tidier` stay on Opus.
+
+## Amendment 6 (2026-11-30): the lean ticket loop
+
+Requested by the human: a ticket takes about 5 h, of which about 1 h is code and 4 h are notes, questions and review.
+Supersedes the Pair rules, teach-back counts, notes flow and note nudge of §4 and amendments 1–4 where they differ.
+
+- **Evidence (worklogs, 15 reviewed tickets):** 62 review rounds (about 4 per ticket, up to 8); 155 findings, of which 7
+  must-fix, 49 should-fix and 99 nits.
+- **Goal:** a middle-level engineer who can explain the overall picture, the place in the pipeline, how it works and the 1–3
+  decisions that matter. Minor details are Claude's: built, tested, listed, never quizzed. Faster, not shallower.
+- **Pair** (`.claude/output-styles/pair.md`, replaces the built-in Learning style): a big-picture message with the same
+  pipeline map every ticket → core ideas (S 1 · M 2 · L 3), each with one Own-style coach question and its main logic
+  written by the human → `/close`. Question budget S 4 · M 5 · L 6 per ticket, everything included. Claude builds
+  the rest in one batch, tests included, and does the failure-path pass alone.
+- **Modes:** the human moves the Own tickets to Pair on the board. Own mode, `coach`, the hint ladder and the guard's Own
+  rule stay in place for when the human wants them.
+- **Review:** two rounds at most, run by `/close` in the background during the teach-back. The mentor reports every must-fix,
+  at most 5 should-fix and 2 nits; round 2 verifies fixes instead of reviewing again. Claude fixes findings in Pair,
+  except a must-fix inside a core idea. **Must-fix always blocks.** New: `ctx.py defer`, only for a should-fix, only after
+  two recorded reviews, only by the human's choice.
+- **Teach-back:** Pair 2 (the story of the ticket; one failure or trade-off question). A wrong answer is explained and
+  restated instead of stopping the close. Recorded honestly in the Learning line.
+- **Notes:** harvested at `/close` from the answers given during the ticket (worklog "Answers (for notes)"), no
+  interview. Existing note → a row, no questions. New note → at most one extra question per ticket. Claude's sections
+  ≤ 4 lines. No note nudges during the work.
+- **ADRs:** only for architecture choices the human made; ≤ 30 lines, drafted by Claude, Decision and Learning point in the
+  human's reasoning; the guard still asks before the file is written.
+- **Unchanged:** invariants, traps, definition of done, build, coverage and CI gates, test-weakening tripwire, Mode
+  column owned by the human, the concept and tech registry, `ci-runner`.
+- **Self-test:** the Own-mode checks no longer depend on the live board (five were failing since E4-0 became Pair and
+  the Notion prompt was waived).

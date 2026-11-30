@@ -19,6 +19,7 @@ except Exception:
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "claude"))
+sys.path.insert(0, str(ROOT / ".claude" / "hooks"))
 import ctx  # noqa: E402
 
 GUARD = ROOT / ".claude" / "hooks" / "pretool_guard.py"
@@ -43,6 +44,21 @@ def guard(tool: str, tool_input: dict, agent: str | None = None) -> str:
     if not r.stdout.strip():
         return "allow"
     return json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"]
+
+
+def guard_as(mode: tuple, tool: str, tool_input: dict, notion_no_ask: str | None = None) -> str:
+    """The guard's decision under a fixed (ticket, mode, own scope) instead of the live board and settings."""
+    import pretool_guard as pg
+    real = pg.current_mode, pg.local_env
+    env = os.environ.pop("REVIEWBOT_NOTION_NO_ASK", None)
+    pg.current_mode, pg.local_env = lambda: mode, lambda name: notion_no_ask
+    try:
+        found = {d for d, _ in pg.check({"tool_name": tool, "tool_input": tool_input})}
+    finally:
+        pg.current_mode, pg.local_env = real
+        if env is not None:
+            os.environ["REVIEWBOT_NOTION_NO_ASK"] = env
+    return "deny" if "deny" in found else "ask" if "ask" in found else "allow"
 
 
 def expect(name: str, got: str, want: str) -> None:
@@ -124,6 +140,20 @@ def review_cycle() -> None:
             ctx.record_review("E97-1", rv, wl, pr)
         g = ctx.review_gate(wl.read_text(encoding="utf-8"), "bbbb33334444")
         expect("re-review: fixed ⇒ gate clear, nit stays open", f"{g['blocking']}/{g['open_nits']}/{g['reviewed_at_fp']}", "[]/['R3']/True")
+        # defer: only a should-fix, and only after two recorded reviews
+        rv.write_text(REVIEW_1, encoding="utf-8")
+        dw = d / "wl-defer.md"
+        with quiet(None):
+            ctx.record_review("E97-1", rv, dw, d / "p2.md")
+            early = ctx.main(["defer", "E97-1", "R2", f"--worklog={dw}"])
+        expect("defer: refused after one review", f"{early}/{'deferred' in dw.read_text(encoding='utf-8')}", "1/False")
+        rv.write_text(REVIEW_2.replace("| R1 | fixed |", "| R1 | open |").replace("| R2 | fixed |", "| R2 | open |"), encoding="utf-8")
+        with quiet(None):
+            ctx.record_review("E97-1", rv, dw, d / "p2.md")
+            must = ctx.main(["defer", "E97-1", "R1", f"--worklog={dw}"])
+            should = ctx.main(["defer", "E97-1", "R2", f"--worklog={dw}"])
+        left = ctx.review_gate(dw.read_text(encoding="utf-8"))["blocking"]
+        expect("defer: should-fix only, must-fix still blocks", f"{must}/{should}/{left}", "1/0/['R1']")
         # principle tally: YAGNI cited on a second ticket ⇒ concept-note candidate
         rv.write_text(REVIEW_1.replace("E97-1", "E98-1").replace("| R1 | must-fix | correctness | x/src/main/java/A.java:10 | I3 contiguous watermark | commits past a gap | human | open |\n", "").replace("| R2 |", "| R1 |").replace("| R3 |", "| R2 |"), encoding="utf-8")
         with quiet(None):
@@ -153,25 +183,22 @@ def review_cycle() -> None:
 def main() -> int:
     saved = ctx.read(ctx.STATE)
     try:
-        ctx.set_current("E4-0")  # Own
-        expect("Own: Edit src/main", guard("Edit", {"file_path": p("review-worker", "src", "main", "java", "X.java"), "old_string": "a", "new_string": "b"}), "deny")
-        expect("Own: Write src/test", guard("Write", {"file_path": p("shared", "src", "test", "java", "FooTest.java"), "content": "x"}), "deny")
-        expect("Own: Edit PROGRESS.md", guard("Edit", {"file_path": p("PROGRESS.md"), "old_string": "a", "new_string": "b"}), "allow")
-        expect("Own: Edit worklog", guard("Edit", {"file_path": p(".claude", "worklog", "E4-0.md"), "old_string": "a", "new_string": "b"}), "allow")
-        expect("Own: bash redirect into src", guard("Bash", {"command": "echo x > review-worker/src/main/java/X.java"}), "deny")
-        expect("Own: powershell Set-Content src", guard("PowerShell", {"command": "Set-Content shared\\src\\main\\java\\X.java 'x'"}), "deny")
-        expect("Own: mvnw test 2>&1 | tail", guard("Bash", {"command": "./mvnw -pl review-worker test 2>&1 | tail -40"}), "allow")
-        expect("Own: git diff src", guard("Bash", {"command": "git diff HEAD -- review-worker/src"}), "allow")
+        own, split = ("E0-1", "Own", []), ("E0-2", "Own", ["**/finalize/**"])
+        expect("Own: Edit src/main", guard_as(own, "Edit", {"file_path": p("review-worker", "src", "main", "java", "X.java"), "old_string": "a", "new_string": "b"}), "deny")
+        expect("Own: Write src/test", guard_as(own, "Write", {"file_path": p("shared", "src", "test", "java", "FooTest.java"), "content": "x"}), "deny")
+        expect("Own: Edit PROGRESS.md", guard_as(own, "Edit", {"file_path": p("PROGRESS.md"), "old_string": "a", "new_string": "b"}), "allow")
+        expect("Own: Edit worklog", guard_as(own, "Edit", {"file_path": p(".claude", "worklog", "E4-0.md"), "old_string": "a", "new_string": "b"}), "allow")
+        expect("Own: bash redirect into src", guard_as(own, "Bash", {"command": "echo x > review-worker/src/main/java/X.java"}), "deny")
+        expect("Own: powershell Set-Content src", guard_as(own, "PowerShell", {"command": "Set-Content shared\\src\\main\\java\\X.java 'x'"}), "deny")
+        expect("Own: mvnw test 2>&1 | tail", guard_as(own, "Bash", {"command": "./mvnw -pl review-worker test 2>&1 | tail -40"}), "allow")
+        expect("Own: git diff src", guard_as(own, "Bash", {"command": "git diff HEAD -- review-worker/src"}), "allow")
 
-        ctx.set_current("E5-5")  # newly Own (amendment 1), scope all
-        expect("E5-5 Own: Edit src/main", guard("Edit", {"file_path": p("shared", "src", "main", "java", "dev", "reviewbot", "shared", "ClaimStep.java"), "old_string": "a", "new_string": "b"}), "deny")
 
-        ctx.set_current("E5-9a")  # split Own: **/finalize/** is the human's
         fin = ("shared", "src", "main", "java", "dev", "reviewbot", "shared", "finalize")
-        expect("E5-9a split: Edit finalize core", guard("Edit", {"file_path": p(*fin, "Finalizer.java"), "old_string": "a", "new_string": "b"}), "deny")
-        expect("E5-9a split: Write finalize test", guard("Write", {"file_path": p("shared", "src", "test", "java", "dev", "reviewbot", "shared", "finalize", "FinalizerTest.java"), "content": "x"}), "deny")
-        expect("E5-9a split: Edit wiring outside", guard("Edit", {"file_path": p("review-worker", "src", "main", "java", "dev", "reviewbot", "worker", "WorkerWiring.java"), "old_string": "a", "new_string": "b"}), "allow")
-        expect("E5-9a split: shell write into finalize", guard("Bash", {"command": "echo x > shared/src/main/java/dev/reviewbot/shared/finalize/F.java"}), "deny")
+        expect("split Own: Edit finalize core", guard_as(split, "Edit", {"file_path": p(*fin, "Finalizer.java"), "old_string": "a", "new_string": "b"}), "deny")
+        expect("split Own: Write finalize test", guard_as(split, "Write", {"file_path": p("shared", "src", "test", "java", "dev", "reviewbot", "shared", "finalize", "FinalizerTest.java"), "content": "x"}), "deny")
+        expect("split Own: Edit wiring outside", guard_as(split, "Edit", {"file_path": p("review-worker", "src", "main", "java", "dev", "reviewbot", "worker", "WorkerWiring.java"), "old_string": "a", "new_string": "b"}), "allow")
+        expect("split Own: shell write into finalize", guard_as(split, "Bash", {"command": "echo x > shared/src/main/java/dev/reviewbot/shared/finalize/F.java"}), "deny")
 
         ctx.set_current("E1-0")  # Pair
         expect("Pair: Edit src/main", guard("Edit", {"file_path": p("shared", "src", "main", "java", "X.java"), "old_string": "a", "new_string": "b"}), "allow")
@@ -214,10 +241,16 @@ def main() -> int:
 
         expect("notes: Claude edits an ADR", guard("Edit", {"file_path": p("docs", "adr", "0001-use-jqwik.md"), "old_string": "a", "new_string": "b"}), "ask")
         expect("notes: Claude writes an inbox note", guard("Write", {"file_path": p("docs", "learning", "inbox", "solid.md"), "content": "x"}), "ask")
-        expect("notes: Claude updates a Notion page", guard("mcp__claude_ai_Notion__notion-update-page", {"page_id": "x", "command": "replace_content"}), "ask")
+        expect("notes: Claude updates a Notion page", guard_as(own, "mcp__claude_ai_Notion__notion-update-page", {"page_id": "x", "command": "replace_content"}), "ask")
+        expect("notes: Notion prompt waived personally", guard_as(own, "mcp__claude_ai_Notion__notion-update-page", {"page_id": "x", "command": "replace_content"}, "1"), "allow")
         expect("notes: ADR index README stays editable", guard("Edit", {"file_path": p("docs", "adr", "README.md"), "old_string": "a", "new_string": "b"}), "allow")
 
         review_cycle()
+
+        import session_start
+        styles = {m: s for m, s in ctx.EXPECTED_STYLE.items() if m != "Delegate"}
+        expect("styles: hook and bundle agree", str(session_start.STYLE_FOR_MODE == styles), "True")
+        expect("styles: files exist", str(all((ROOT / ".claude" / "output-styles" / f"{s}.md").exists() for s in styles.values())), "True")
 
         # ctx.py: every ticket's spec references resolve
         unresolved = [tid for tid, t in ctx.tickets().items() if ctx.resolve_refs(t.get("spec_line", ""))[1]]

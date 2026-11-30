@@ -11,7 +11,7 @@ Edit the tables, but keep their shape (slugs in backticks, `;`-separated lists, 
 - **Tech page** (Notion › Tech, one per technology): required on the first ticket that calls the
   technology's API directly; later listed tickets append a section for the *new* feature they use.
 - **ADR** (`docs/adr/NNNN-*.md`): only when you chose between ≥2 viable options the spec/backlog did
-  not dictate. `if: …` = required only if that choice actually came up (`/close` asks you). If the choice
+  not dictate. `if: …` = required only if that choice actually came up. If the choice
   is already in the spec Appendix, don't write an ADR; link "Appendix #n" from the concept note.
 - **Tech page or concept note?** Would the note still be true after swapping the technology?
   Yes → concept. No → tech page. Product-named roadmap items (Redis, Kafka, PostgreSQL, Docker,
@@ -20,12 +20,15 @@ Edit the tables, but keep their shape (slugs in backticks, `;`-separated lists, 
   + one interview question, **and no section left as a template prompt**: Claude's sections are filled too) or
   `understood` (full template, every claim verified). `draft` does not pass.
 - Each listed note must also **mention the ticket ID** in its "Where it shows up" section.
-- **Who writes:** two parts. The human's sections are written through `/notes write <slug>`: the human answers in
-  chat in their own words and Claude only fixes grammar, spelling, word choice and structure there. Claude's
-  sections (concept: Mechanism, What breaks, Contrast; tech: APIs, gotchas, How we test, Linked concepts) are
-  written by Claude after the interview, labelled `(Claude)`, sourced from spec/code/official docs, with a
+- **Who writes:** two parts. The human's sections are harvested at `/close` from the answers they gave during the
+  ticket and the teach-back (worklog "Answers (for notes)"); Claude only fixes grammar, spelling, word choice and
+  structure. Claude's sections (concept: Mechanism, What breaks, Contrast; tech: APIs, gotchas, How we test, Linked
+  concepts) are ≤ 4 lines each, labelled `(Claude)`, sourced from spec/code/official docs, with a
   `Correction (Claude)` under any human answer that stayed wrong. Claude sets the status when the bar is met.
-  ADRs stay human-written (`/notes check` reviews them with questions only).
+- **Effort:** a note that already exists gets one row or section from Claude and no questions. A new one costs the
+  human at most one extra question per ticket. Depth comes later, on request (`/notes write <slug>`).
+- **ADR:** drafted by Claude in ≤ 30 lines; Decision and Learning point are the human's reasoning; the human approves
+  the file write.
 - **Review-driven candidates:** `docs/learning/principles.md` tallies the principles java-mentor cites. One cited
   in reviews of ≥ 2 tickets becomes a candidate: append to its registry slug's note, or add a new registry row here.
 

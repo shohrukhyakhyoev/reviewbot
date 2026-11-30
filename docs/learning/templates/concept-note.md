@@ -10,7 +10,7 @@ last-reviewed: YYYY-MM-DD
 <!-- One page per roadmap concept. Technology-independent: if the note stops being true when you swap
      the technology, it belongs on a tech page instead. TWO PARTS: the human writes "In my own words" and the
      interview answers (Claude fixes grammar only, and adds a "Correction (Claude)" under a wrong answer).
-     Claude writes the sections headed "(Claude)" after the interview: facts only, from the spec, the code
+     Claude writes the sections headed "(Claude)" at /close, at most 4 lines each: facts only, from the spec, the code
      (real file:line) and official docs, short, one concrete reviewbot example each, "unverified" if unchecked.
      "lite" = every section filled, none left as a prompt; "understood" = every claim verified. -->
 

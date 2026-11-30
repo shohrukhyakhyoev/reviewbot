@@ -12,7 +12,7 @@ last-reviewed: YYYY-MM-DD
      Later tickets that use a NEW feature of this technology append a section under "How reviewbot uses it".
      TWO PARTS: the human writes "What problem it solves", "Mental model", the "Why" cells and the interview
      answers (Claude fixes grammar only, and adds a "Correction (Claude)" under a wrong answer). Claude writes the
-     sections headed "(Claude)" after the interview: facts only, from the spec, the code (real file:line) and
+     sections headed "(Claude)" at /close, at most 4 lines each: facts only, from the spec, the code (real file:line) and
      official docs, short, one concrete reviewbot example each, "unverified" if unchecked.
      "lite" = every section filled, none left as a prompt. -->
 

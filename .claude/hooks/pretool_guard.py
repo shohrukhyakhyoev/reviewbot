@@ -11,7 +11,7 @@ Turns written rules into checks. deny beats ask; silence means the normal permis
   6. Test-weakening tripwire: @Disabled/assumptions added, @Test removed, fewer assertions,
      CI/coverage gate edits, skip flags, deleting test files                                ask
   7. Claude writing a note or ADR (docs/adr/NNNN-*, docs/learning/inbox/*, Notion page create/update) ask
-     (notes: only the /notes write|scaffold|sync flow, human's own words; ADRs: never Claude's text)
+     (notes: only the /notes harvest|write|sync flow, human's own words; ADRs: the human approves each write)
 Fails open with a stderr notice (exit 1 = non-blocking) if the guard itself crashes.
 """
 from __future__ import annotations
@@ -232,16 +232,16 @@ def check(data: dict) -> list[tuple[str, str]]:
     # 7. ADRs are the human's. Notes are written by /notes write from the human's own chat answers (Claude may
     #    only fix grammar/wording); the human approves each write.
     if tool in FILE_TOOLS and re.fullmatch(r"docs/adr/\d{4}-[^/]+\.md", path):
-        found.append(("ask", f"{path} is a human-written ADR. Approve only a scaffold you asked for, "
-                             "never ADR content written by Claude."))
+        found.append(("ask", f"{path} is your decision record. Approve only if Decision and Learning point are your "
+                             "own reasoning from the chat; approving is your sign-off."))
     if tool in FILE_TOOLS and path.startswith("docs/learning/inbox/"):
-        found.append(("ask", f"{path} is a note. Approve only a /notes write|scaffold|sync you asked for, with text "
+        found.append(("ask", f"{path} is a note. Approve only a /close or /notes write|sync you asked for, with text "
                              "that is your own words from the chat (Claude may only fix grammar/wording)."))
     # REVIEWBOT_NOTION_NO_ASK=1 (personal, in .claude/settings.local.json "env") waives this Notion prompt only.
     notion_waived = os.environ.get("REVIEWBOT_NOTION_NO_ASK") == "1" or local_env("REVIEWBOT_NOTION_NO_ASK") == "1"
     if (tool.startswith("mcp__") and "otion" in tool and re.search(r"create-pages|update-page", tool)
             and not notion_waived):
-        found.append(("ask", "Claude is about to write to Notion. Approve only a /notes write|scaffold|sync you asked "
+        found.append(("ask", "Claude is about to write to Notion. Approve only a /close or /notes write|sync you asked "
                              "for, with note text that is your own words from the chat (grammar/wording fixes "
                              "only, no ideas added by Claude)."))
 

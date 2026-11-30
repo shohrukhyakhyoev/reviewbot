@@ -1,6 +1,6 @@
 ---
 name: hint
-description: Own-mode hint ladder. Raises one sub-problem by exactly one level, and only after a new attempt. Never gives code or the answer.
+description: Hint ladder. Own mode - raises one sub-problem by exactly one level, only after a new attempt, never the answer. Pair mode - nudge, then outline, then offer to write it.
 argument-hint: "[sub-problem, e.g. 'island absorption']"
 disable-model-invocation: true
 ---
@@ -38,4 +38,5 @@ disable-model-invocation: true
   attempt, or the human switching this ticket to Pair in `tickets/status.md` (their decision; it gets logged).
 - Stuck at L4 for more than 45 minutes: say so, and suggest a break, re-reading the cited § or the Pair switch.
   Never break the ladder.
-- If the current mode is not Own, say so. Hints are still fine, but the ladder isn't required.
+- **Pair mode:** the ladder, the attempt check and the rules above don't apply. One nudge, then an outline in prose,
+  then offer to write it (`.claude/output-styles/pair.md`). Delegate: just explain.

@@ -1,80 +1,70 @@
 # How I run a ticket (human runbook)
 
 This file is for the human. Claude's rules are in CLAUDE.md, and the reasoning behind this setup is in
-`docs/claude-setup-plan.md`.
+`docs/claude-setup-plan.md` (the current loop: amendment 6).
+
+## The loop: two commands
+```
+/clear  →  /ticket E5-2  →  work  →  /close
+```
+
+| Phase | What happens | My part | S | M | L |
+|---|---|---|---|---|---|
+| Big picture | pipeline map with "you are here", why it exists, how it works, the core ideas | answer 1 question | 10 min | 10 min | 10 min |
+| Build | Claude builds everything around the core, tests included (red where my code goes) | nothing | 0 | 0 | 0 |
+| Core ideas | per idea: short explanation → 1 question → I write its main logic | answer, write the method | 30 min | 75 min | 2 h |
+| `/close` | build, review in the background, teach-back, notes, PROGRESS, merge | answer 2 questions | 15 min | 15 min | 20 min |
+| **Total** | | | **~1 h** | **~2 h** | **~3 h** |
+
+**What I should be able to say after a ticket:** where it sits in the pipeline, why it exists, how it works, and the 1–3
+decisions that matter with their trade-off. Everything else Claude does, tests, and lists in the worklog under
+"Handled by Claude". I can ask about any line there; nobody quizzes me on it.
 
 ## One-time setup
 - `git config core.hooksPath .githooks`. This turns on the close-commit gate.
-- Optional: the official `jdtls-lsp` plugin (`/plugin`). It needs a local Eclipse JDT LS install. Try it on
-  one Pair ticket and drop it if it's flaky on Windows.
+- After pulling a change to `.claude/agents/`, `.claude/output-styles/` or `.claude/skills/`: restart Claude Code.
 
 ## Starting a ticket
 1. `/clear`. Start each ticket with a fresh context.
-2. Check the board: `python scripts/claude/ctx.py next` (or open `tickets/status.md`).
-3. Set the output style for the ticket's mode: `/output-style coach` (Own) · `/output-style Learning` (Pair)
-   · `/output-style default` (Delegate).
-4. `/ticket E4-0`. Claude gets the ticket, every spec section it cites, the key decisions and required
-   notes. It sets the ticket as current and creates `.claude/worklog/E4-0.md`.
-
-**Model:** Opus for Own tickets, Sonnet for Delegate and Pair (`/model`). The bundle names the right one, and
-`/review-mine` always runs on Opus.
-
-**Notes flow:**
-- At start, `/ticket` lists the notes this ticket needs.
-- While you work, Claude adds a one-line `note-worthy: … → concept note <slug>` or `→ ADR candidate` when it
-  fits. It's a nudge, not a stop.
-- To write a note, run `/notes write <slug>`. Claude interviews you one question at a time and you answer in the
-  chat in your own words. It fixes only grammar, spelling, word choice and structure, writes the result to the
-  note (Notion, or the inbox fallback) and never adds ideas of its own. A wrong or vague answer gets a follow-up
-  question, not a correction. Claude decides when the note meets `lite` and sets the status, then says "notes
-  writing done". No trip to Notion needed.
-- `/notes check <slug|ADR file>` is the read-only audit (questions only). ADRs are still written by you.
-- At close, the `/close` gate checks status and the ticket link.
+2. Check the board if unsure: `python scripts/claude/ctx.py next` (or open `tickets/status.md`).
+3. Output style: `/output-style pair` (Pair, the normal case) · `coach` (Own) · `default` (Delegate). It persists.
+4. `/ticket E5-2`.
 
 ## During the ticket, by mode
-| Mode | You | Claude |
+| Mode | Me | Claude |
 |---|---|---|
-| Delegate | approve the plan, read the whole diff, run `/code-review` (and `/security-review` on E3-0, E5-1, E5-3, E9-*) | implements, runs `verify.py` |
-| Pair | write every `TODO(human)`, ask "why" freely | scaffolds in small steps, then stops at each `TODO(human)` |
-| Own | write all production code and tests, tests first | asks questions, may list test cases (never test code); `/hint [sub-problem]` raises one level per new attempt (L0 → L4, never the answer) |
-| Own, split (E5-7, E5-9a) | write the packages in the board's Own scope column, plus their tests | does the wiring outside them first (`/output-style Learning`); then you switch to `/output-style coach` for the core |
+| Pair | answer the core questions, write the main logic of each core idea | the big picture, everything around the core, all tests |
+| Delegate | approve the plan, read the summary and the diff, `/code-review` (and `/security-review` on E3-0, E5-1, E5-3, E9-*) | implements, runs `verify.py` |
+| Own (optional) | all production code and tests | asks questions, `/hint` ladder L0 → L4, never the answer |
 
-- **Hint ladder:** L0 asks what you tried, L1 points to § and notes, L2 names the API/technique, L3 gives the
-  shape in prose or a counterexample, L4 gives file:line + the bug class. No escalation without a new attempt.
-- **Stuck at L4 for more than 45 minutes:** take a break, re-read the §, or switch the ticket to Pair yourself
-  (edit the Mode cell in `tickets/status.md`). It's your call, and it shows up in the diff.
+- **Stuck on my part:** say so. One nudge, then an outline, then Claude offers to write it.
+- **Claude asks about a detail that doesn't matter:** say "detail". It decides and moves on.
+- **Want more depth:** "go deeper", or `/notes write <slug>` later for a real interview on one note.
 - **Side questions:** `/btw <question>`. It doesn't pollute the context.
 - **Wrong direction:** Esc, then `/rewind`.
 - **Long session:** `/compact focus on <sub-step>`. The SessionStart hook re-injects the ticket and worklog.
-- **Context feels heavy:** `/context`.
 
-## Ending a session (every day)
-`/handoff 2.5` (the number is the hours you spent). It updates the worklog so tomorrow's session picks up
-without re-reading anything. A `wip(E4-0): …` commit is fine.
+## Stopping mid-ticket
+`/handoff 1.5` (the hours I spent). Tomorrow `/ticket <ID>` resumes from the worklog. A `wip(E5-2): …` commit is fine.
 
-## Closing a ticket
-1. `/review-mine` (Pair/Own). A fresh-context reviewer (java-mentor) checks correctness (invariants,
-   acceptance criteria), then clean code, design (incl. over-engineering), then testability. Each finding has an ID,
-   severity (must-fix / should-fix / nit), file:line, the principle, and why it matters. There are no hints in the
-   review: `/hint R2` if you want one. Fix, then `/review-mine` again re-reviews. **`/close` and the commit hook stay
-   blocked while any must-fix or should-fix is open.** Declining a nit: `python scripts/claude/ctx.py skip-nit E4-0 R5`.
-   Principles that keep coming up are tallied in `docs/learning/principles.md`; from the second ticket on they're
-   flagged as concept-note candidates.
-2. `/notes`. It shows which concept notes, tech pages and ADR this ticket needs (Notion, or
-   `docs/learning/inbox/` when Notion is down), and scaffolds missing ones. **You write the
-   explanations.** December minimum = status `lite`.
-3. `/close`. This is the gate: build → acceptance criteria → review → notes → ADR → teach-back (Own 5 /
-   Pair 3 / Delegate 1). A fail keeps the ticket `wip`. A pass writes PROGRESS.md and the board.
-4. Shipping is the last step of `/close` (step 8): feature branch `e4-0-<short-words>` from an up-to-date `main`,
-   commit `E4-0: <title>` (no AI-attribution trailer), push, PR, wait for CI, **rebase-merge only on green**
-   (no merge commit), delete the branch, back to `main`. Red CI stops it with the PR left open. The commit-msg
-   hook refuses the commit if the Learning line or the board says otherwise. `--no-verify` exists, and using
-   it is your decision.
+## What `/close` does
+1. Full build + every acceptance criterion matched to a test.
+2. Starts the fresh-context reviewer (java-mentor, Opus) in the background, and meanwhile asks me 2 questions: the story of
+   the ticket, and one failure or trade-off question. A wrong answer is explained and I restate it; it doesn't
+   send me away to study.
+3. Review: **two rounds at most.** Claude fixes everything except a must-fix inside a core idea, which is mine. **A
+   must-fix always blocks.** A should-fix still open after round 2 is my choice: fix, or
+   `python scripts/claude/ctx.py defer <ID> R<n>`. Nits don't block.
+4. Notes: written from what I already said, no interview. Existing note → one row, no questions. New note → my words from
+   the ticket, at most one extra question. ADR only for an architecture choice I made; Claude drafts it with my
+   reasoning and I approve the file.
+5. PROGRESS.md, the board, then: feature branch → commit `E5-2: <title>` (no AI-attribution trailer) → push → PR →
+   **rebase-merge only on green CI** → back to `main`. Red CI stops it with the PR left open. The commit-msg hook
+   re-checks the gate. `--no-verify` exists, and using it is my decision.
 
-## Calibrating the plan
-`tickets/status.md` records Est h vs Actual h (summed from `/handoff` session lines). After E4-0: if Own
-tickets run more than 1.3× over, re-estimate the remaining Own tickets. Planning only: no fixed date, and Own
-tickets are never downgraded to save time.
+## Calibrating
+`tickets/status.md` records Est h vs Actual h. If a Pair M ticket still takes more than ~2.5 h, look at where the time
+went (questions, review rounds, notes) and tell Claude to cut that, not the core ideas.
 
 ## When things break
 - **Notion unavailable:** notes go to `docs/learning/inbox/<slug>.md` with `notion: pending`. Run
