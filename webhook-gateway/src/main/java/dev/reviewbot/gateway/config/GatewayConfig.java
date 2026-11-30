@@ -4,9 +4,7 @@ import java.time.Clock;
 
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.Producer;
-import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
-import org.redisson.config.Config;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -23,6 +21,7 @@ import dev.reviewbot.gateway.webhook.WebhookEnqueuer;
 import dev.reviewbot.gateway.webhook.WebhookIntake;
 import dev.reviewbot.gateway.webhook.WebhookTimingFilter;
 import dev.reviewbot.shared.config.ReviewbotProperties;
+import dev.reviewbot.shared.redis.RedissonClients;
 
 @Configuration
 @EnableConfigurationProperties({GatewayProperties.class, ReviewbotProperties.class})
@@ -34,23 +33,10 @@ public class GatewayConfig {
   /** Outside the HMAC filter, so its rejections are timed and counted too. */
   private static final int TIMING_FILTER_ORDER = HMAC_FILTER_ORDER - 5;
 
-  /**
-   * Lazy, so the gateway starts and fails open with Redis down. No retries: Redisson retries each
-   * command by default, which would stretch the 2 s budget (§12) toward GitHub's 10 s webhook
-   * timeout.
-   */
+  /** Lazy, so the gateway starts and fails open with Redis down; no retries, see §12. */
   @Bean(destroyMethod = "shutdown")
   public RedissonClient redissonClient(GatewayProperties gateway, ReviewbotProperties reviewbot) {
-    int timeoutMillis = Math.toIntExact(reviewbot.timeouts().redis().toMillis());
-    Config config = new Config();
-    config.setLazyInitialization(true);
-    config
-        .useSingleServer()
-        .setAddress(gateway.redisUrl())
-        .setTimeout(timeoutMillis)
-        .setConnectTimeout(timeoutMillis)
-        .setRetryAttempts(0);
-    return Redisson.create(config);
+    return RedissonClients.failFast(gateway.redisUrl(), reviewbot.timeouts().redis());
   }
 
   @Bean

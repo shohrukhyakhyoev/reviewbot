@@ -6,3 +6,4 @@ spring:
 reviewbot:
   worker:
     kafka-bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    redis-url: ${REDIS_URL:redis://localhost:6379}

@@ -15,9 +15,9 @@ entry in `docs/learning/ticket-notes.md`.
 | Fail fast (codec symmetry) | — | E1-0 | 1 | — |
 | Exhaustive switch over a closed set (Java 21) | — | E1-0, E1-2 | 2 | yes: propose a registry entry |
 | Types that tell the truth (nullability) | — | E1-0 | 1 | — |
-| Actionable failure messages | — | E1-0, E1-1, E1-2, E4-2, E4-5 | 5 | yes: propose a registry entry |
+| Actionable failure messages | — | E1-0, E1-1, E1-2, E4-2, E4-5, E5-2 | 6 | yes: propose a registry entry |
 | Comments match the code | — | E1-0, E1-1, E1-2, E3-1, E3-2, E4-2, E4-3, E4-4, E4-5 | 9 | yes: propose a registry entry |
-| Fail fast on malformed input | — | E1-0, E1-1, E1-4, E4-0, E4-3 | 5 | yes: propose a registry entry |
+| Fail fast on malformed input | — | E1-0, E1-1, E1-4, E4-0, E4-3, E5-2 | 6 | yes: propose a registry entry |
 | Canonical form (parse inverts render exactly) | — | E1-1 | 1 | — |
 | DRY (one place for the key format) | — | E1-1 | 1 | — |
 | I5 exactly one outcome (RetryDecision covers every failure) | — | E1-2 | 1 | — |
@@ -28,16 +28,16 @@ entry in `docs/learning/ticket-notes.md`.
 | Optional never as a field or parameter | — | E1-2 | 1 | — |
 | §7.1 breaker open ⇒ BREAKER_PARKED with frozen counters (§11.2) | circuit-breaker | E1-2 | 1 | — |
 | Names that say intent | — | E1-2, E1-4, E3-0, E3-3, E4-4, E4-5, E5-0 | 7 | yes: propose a registry entry |
-| DRY | — | E1-2, E4-2 | 2 | yes: propose a registry entry |
+| DRY | — | E1-2, E4-2, E5-2 | 3 | yes: propose a registry entry |
 | §10.1 route by kind first (I5 catch-all classifies correctly) | circuit-breaker | E1-2 | 1 | — |
 | YAGNI | — | E1-2, E4-2, E4-3, E4-5 | 4 | yes: propose a registry entry |
-| Acceptance criteria met as written | — | E1-4, E4-2, E4-3, E4-4 | 4 | yes: propose a registry entry |
+| Acceptance criteria met as written | — | E1-4, E4-2, E4-3, E4-4, E5-2 | 5 | yes: propose a registry entry |
 | Comments for the non-obvious why (CLAUDE.md rule 6) | — | E1-4, E3-3, E4-0 | 3 | yes: propose a registry entry |
 | Precise exception types (one contract per package) | — | E1-4 | 1 | — |
 | One behaviour per test, in the test class named for it | — | E1-4 | 1 | — |
 | Bound untrusted input at the trust boundary | — | E3-0 | 1 | — |
 | Encapsulation (least visibility) | — | E3-0 | 1 | — |
-| A test must fail when the property breaks | — | E3-0, E3-2, E4-0, E4-1, E4-2, E4-3, E4-4, E4-5, E5-0 | 9 | yes: propose a registry entry |
+| A test must fail when the property breaks | — | E3-0, E3-2, E4-0, E4-1, E4-2, E4-3, E4-4, E4-5, E5-0, E5-2 | 10 | yes: propose a registry entry |
 | ISP (depend only on what you use) and acyclic package dependencies | solid | E3-0 | 1 | — |
 | Consistency (one vocabulary per method) | — | E3-0, E4-4 | 2 | yes: propose a registry entry |
 | Design for extension or prohibit it | — | E3-0 | 1 | — |
@@ -61,7 +61,7 @@ entry in `docs/learning/ticket-notes.md`.
 | I5 nothing falls through (outermost catch-all) | — | E4-2 | 1 | — |
 | Tests without sleeps or real time | — | E4-2, E4-3, E4-4 | 3 | yes: propose a registry entry |
 | A test must fail when the property breaks (I10) | concurrency-chm-compute | E4-2 | 1 | — |
-| No swallowed exceptions | — | E4-2 | 1 | — |
+| No swallowed exceptions | observability | E4-2, E5-2 | 2 | yes: append to `observability` |
 | I9 produce-then-complete | — | E4-2 | 1 | — |
 | Interrupt policy (who owns cancellation) | jvm-virtual-threads | E4-2 | 1 | — |
 | I5 exactly one terminal outcome | — | E4-3 | 1 | — |
@@ -70,7 +70,7 @@ entry in `docs/learning/ticket-notes.md`.
 | Spec is the closed vocabulary | observability | E4-3 | 1 | — |
 | Explicit contracts (no hidden lifecycle dependency) | bean-lifecycle | E4-3 | 1 | — |
 | Explicit contracts (KafkaConsumer.close re-enters the rebalance listener) | kafka | E4-4 | 1 | — |
-| Explicit contracts (a derived time bound covers every path) | bean-lifecycle | E4-4 | 1 | — |
+| Explicit contracts (a derived time bound covers every path) | bean-lifecycle | E4-4, E5-2 | 2 | yes: append to `bean-lifecycle` |
 | Types that tell the truth | — | E4-4 | 1 | — |
 | I7 zombie progress is never committed (the coordinator's rejection is backstop only) | kafka | E4-4 | 1 | — |
 | I7 zombie completions still release the permit (I4) | kafka | E4-5 | 1 | — |
@@ -81,3 +81,11 @@ entry in `docs/learning/ticket-notes.md`.
 | Readable boolean expressions | — | E5-0 | 1 | — |
 | Consistent formatting | — | E5-0 | 1 | — |
 | Guard scoped to the context that needs it | — | E5-0 | 1 | — |
+| I2 per-PR mutual exclusion (a stale retried unlock) | redis | E5-2 | 1 | — |
+| Explicit contracts (thread affinity of a lock handle) | — | E5-2 | 1 | — |
+| Testability (a collaborator must be replaceable in its caller's unit tests) | solid | E5-2 | 1 | — |
+| Nothing enforces a module boundary that only convention protects | — | E5-2 | 1 | — |
+| I2 per-PR mutual exclusion (renewal state shared between holds) | redis | E5-2 | 1 | — |
+| Explicit contracts (uniqueness scope of a lock token) | — | E5-2 | 1 | — |
+| Testability (hidden static dependency) | solid | E5-2 | 1 | — |
+| Explicit contracts (sequential callers only) | redis | E5-2 | 1 | — |
