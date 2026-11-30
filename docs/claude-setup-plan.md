@@ -492,3 +492,28 @@ Supersedes the Pair rules, teach-back counts, notes flow and note nudge of §4 a
   column owned by the human, the concept and tech registry, `ci-runner`.
 - **Self-test:** the Own-mode checks no longer depend on the live board (five were failing since E4-0 became Pair and
   the Notion prompt was waived).
+
+## Amendment 7 (2026-11-30): corrections to amendment 6
+
+Requested by the human: amendment 6 had to save time without making the work worse or stopping the path to middle
+engineer, and it did neither check before it was built. Where the two differ, this one wins.
+
+- **What was wrong with the review limit.** Its evidence was quoted one-sidedly (nits against must-fix). Of the 49 should-fix
+  findings 29 are correctness. 14 of the 56 must/should findings came after round 1 (one a must-fix: E1-2 R10) and 7
+  after round 2, among them an I9 break (E4-2 R15, labelled should-fix, so it could have been deferred) and an I7 break
+  (E4-4 R10). Rounds run in the background, so the limit saved the human little time.
+- **Review now:** full rounds over the whole ticket repeat until one finds no new correctness problem. The mentor's report
+  budget doesn't apply to correctness; a test that stays green when an invariant breaks counts as correctness. `ctx.py
+  defer` refuses every correctness finding, and the gate (ctx and commit-msg, checked to agree) blocks a hand-edited one.
+- **What was wrong for learning.** Claude designed, wrote the tests before the human thought about failures, and fixed the
+  bugs; the human filled in methods. Deciding structure, predicting failures and debugging is what separates middle
+  from junior. (No ticket was ever finished in Own mode, so Own → Pair alone is not the loss.)
+- **Learning now,** within the same question budget: (1) the opening question is "How would you build this?", with the
+  mechanism withheld, and their design is built where the spec leaves freedom; (2) the core question is "What could
+  break here?", and the core's tests are written only afterwards (theirs + missed); (3) a bug in their main logic
+  comes back as a symptom and they debug it.
+- **Rules amendment 6 loosened and that stay loosened:** a wrong teach-back answer is explained and restated instead of
+  stopping the close; a non-correctness should-fix can be deferred by the human after two reviews; Claude's note sections are
+  ≤ 4 lines; ADRs are drafted by Claude with the human's reasoning. Pair's recommended model became Opus (was Sonnet).
+- **Judge it after E5-2, E5-4 and E5-5:** can the human explain the design and the main failure without notes, and did an M
+  ticket take about 2 h?

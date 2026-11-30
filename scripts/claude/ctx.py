@@ -25,8 +25,8 @@ Subcommands
                             (options --review= --worklog= --principles= override paths; validates first, writes all or nothing)
   review-gate [ID]          exit 1 while any must-fix/should-fix is open
   skip-nit [ID] R<n>        mark an open NIT skipped (the human's choice; refuses anything that is not a nit)
-  defer [ID] R<n>           mark an open SHOULD-FIX deferred (the human's choice; refuses must-fix, and refuses
-                            before two recorded reviews)
+  defer [ID] R<n>           mark an open SHOULD-FIX deferred (the human's choice; refuses must-fix and any
+                            correctness finding, and refuses before two recorded reviews)
 
 Always exits 0 for bundle/hint-state/close-check (skill injection aborts on non-zero).
 """
@@ -76,10 +76,12 @@ MODE_RULES = {
         "answer). /review-mine after green. Teach-back: 5 questions."
     ),
     "Pair": (
-        "Follow .claude/output-styles/pair.md. Big picture first, then at most 3 core ideas (S 1, M 2, L 3): one "
-        "coach question each, and the human writes its main logic as a whole method, TODO(human). Claude builds "
-        "everything else in one batch, tests included, and never quizzes details. Log the human's answers in the "
-        "worklog; /close writes the notes from them. /close runs the review (2 rounds max) and 2 teach-back questions."
+        "Follow .claude/output-styles/pair.md. Big picture, then the human designs first (give no mechanism away), then "
+        "compare with the spec. Claude builds everything else in one batch. Per core idea (S 1, M 2, L 3): the human names "
+        "what could break BEFORE its tests exist, then red tests, then they write the main logic as a whole method, "
+        "TODO(human). A bug in their logic: give the symptom, never the cause or the fix. Never quiz details. Log their "
+        "answers in the worklog; /close writes the notes. Reviews repeat until a full round finds no new correctness "
+        "problem; a correctness finding is never deferred. Teach-back: 2 questions."
     ),
     "Delegate": (
         "Claude proposes a short plan (files, tests), waits for the human's go, implements, runs "
@@ -494,13 +496,22 @@ def findings(worklog_text: str) -> list[dict]:
     for line in _section_rows(worklog_text, "Review findings"):
         c = _cells(line)
         if len(c) >= 8:
-            rows.append({"id": c[0], "severity": c[1], "status": c[7], "raw": line})
+            rows.append({"id": c[0], "severity": c[1], "stage": c[2], "status": c[7], "raw": line})
     return rows
+
+
+def blocks(severity: str, stage: str, status: str) -> bool:
+    """Whether a finding blocks the close. A status edited by hand can't get a correctness finding past it."""
+    if severity not in ("must-fix", "should-fix"):
+        return False
+    if status == "deferred":
+        return severity == "must-fix" or stage == "correctness"
+    return status not in ("fixed", "withdrawn")
 
 
 def review_gate(worklog_text: str, fp: str | None = None) -> dict:
     fs = findings(worklog_text)
-    blocking = [f["id"] for f in fs if f["status"] == "open" and f["severity"] in ("must-fix", "should-fix")]
+    blocking = [f["id"] for f in fs if blocks(f["severity"], f["stage"], f["status"])]
     nits = [f["id"] for f in fs if f["status"] == "open" and f["severity"] == "nit"]
     reviewed = bool(fp and re.search(rf"\|\s*[\d-]+\s*\|\s*{re.escape(fp)}\s*\|", worklog_text))
     return {"blocking": blocking, "open_nits": nits, "reviewed_at_fp": reviewed, "total": len(fs)}
@@ -927,6 +938,9 @@ def main(argv):
             fid = next((a for a in args if re.fullmatch(r"R\d+", a)), None)
             if cmd == "defer" and recorded_reviews(read(wl)) < REVIEWS_BEFORE_DEFER:
                 print(f"ERROR: a should-fix can be deferred only after {REVIEWS_BEFORE_DEFER} recorded reviews; fix it first.")
+                return 1
+            if cmd == "defer" and any(f["id"] == fid and f["stage"] == "correctness" for f in findings(read(wl))):
+                print(f"ERROR: {fid} is a correctness finding; it is fixed, never deferred.")
                 return 1
             text = close_finding(read(wl), fid, severity, status)
             if text is None:

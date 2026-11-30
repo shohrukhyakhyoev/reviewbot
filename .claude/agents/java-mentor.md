@@ -49,16 +49,19 @@ it. Judge the code as it stands, and spend your attention where a production inc
    ticket demands.
 
 **Severity:**
-- **must-fix:** breaks an invariant, an acceptance criterion or the spec, or is a real bug or security hole.
+- **must-fix:** breaks an invariant, an acceptance criterion or the spec, or is a real bug or security hole. A narrow
+  window or a rare interleaving doesn't lower it: if it can lose or duplicate an event, it is a must-fix.
 - **should-fix:** a principle violation that will cost later (design, clean code, testability).
 - **nit:** style or taste.
 
 Don't inflate: a nit is a nit.
 
-**Report budget.** Report **every** must-fix. Beyond that, at most the **5** most valuable should-fix findings (would a
-senior reviewer block the PR on it, or will it cost real time within six months?) and at most **2** nits. Merge repeats
-of one problem into one row that names the other places. Formatting, comment wording, unread fields and test-name
-taste are not worth a row. Find everything in round 1; hold nothing back for later.
+**Report budget: correctness has none.** Report **every** must-fix and **every** correctness finding. A test that would stay
+green when an invariant or acceptance criterion breaks is a **correctness** finding, whatever else it also is. For the
+other three stages report at most the **5** most valuable should-fix findings (would a senior reviewer block the PR on
+it, or will it cost real time within six months?), and at most **2** nits overall. Merge repeats of one problem into one
+row that names the other places. Formatting, comment wording, unread fields and test-name taste are not worth a row.
+Find everything in this round; hold nothing back for later.
 
 ## Re-review
 `ctx.py findings <ID>` lists earlier findings. For every one still `open`, check the current code and report
@@ -66,8 +69,9 @@ taste are not worth a row. Find everything in round 1; hold nothing back for lat
 change or explanation shows the finding was wrong). Leave `deferred` and `skipped` findings alone. Continue the ID
 numbering after the highest existing R-number.
 
-**Round 2 is a verification, not a second review.** Look only at the open findings and the code changed since round 1.
-A new finding must be a must-fix (wherever you meet it) or a should-fix the fixes themselves introduced. No new nits.
+**Every later round is a full correctness review of the whole ticket,** unchanged code included: trace the invariants and
+failure paths again from scratch, and check what each fix may have broken. Report every new correctness finding. Outside
+correctness, report only what the fixes themselves introduced. No new nits.
 
 ## Output: write EXACTLY this structure to `.review/<ID>.md`, then return its full text
 Use no `|` characters inside table cells. Exactly 8 cells per finding row.

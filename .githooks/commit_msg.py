@@ -5,7 +5,8 @@ Checks the STAGED versions of PROGRESS.md and tickets/status.md:
   - PROGRESS.md has a "### [E4-0] ..." Completed entry
   - that entry has a "- Learning:" line with no unchecked "[ ]" item and "teach-back: pass"
   - tickets/status.md row for E4-0 has State "done"
-  - .claude/worklog/E4-0.md has no open must-fix / should-fix review finding
+  - .claude/worklog/E4-0.md has no must-fix / should-fix review finding that blocks (same rule as ctx.blocks;
+    selftest.py checks that the two agree)
 /close writes all of that only after the gate passed. Other commit subjects are not checked.
 """
 from __future__ import annotations
@@ -38,6 +39,14 @@ def fail(msg: str) -> int:
     return 1
 
 
+def blocks(severity: str, stage: str, status: str) -> bool:
+    if severity not in ("must-fix", "should-fix"):
+        return False
+    if status == "deferred":
+        return severity == "must-fix" or stage == "correctness"
+    return status not in ("fixed", "withdrawn")
+
+
 def main(msg_file: str) -> int:
     with open(msg_file, encoding="utf-8") as f:
         subject = next((l for l in f.read().splitlines() if l.strip() and not l.startswith("#")), "")
@@ -67,7 +76,7 @@ def main(msg_file: str) -> int:
             break
     if state != "done":
         return fail(f"tickets/status.md (staged) does not mark {tid} as done (State={state}).")
-    # review gate: no open must-fix / should-fix in the worklog's Review findings table
+    # review gate: nothing blocking in the worklog's Review findings table
     wl, on, blocking = staged(f".claude/worklog/{tid}.md"), False, []
     for l in wl.splitlines():
         if l.startswith("## "):
@@ -75,10 +84,10 @@ def main(msg_file: str) -> int:
             continue
         cells = [c.strip() for c in l.strip().strip("|").split("|")]
         if on and len(cells) >= 8 and re.fullmatch(r"R\d+", cells[0]):
-            if cells[1] in ("must-fix", "should-fix") and cells[7] == "open":
+            if blocks(cells[1], cells[2], cells[7]):
                 blocking.append(f"{cells[0]} ({cells[1]})")
     if blocking:
-        return fail(f"open review findings in .claude/worklog/{tid}.md: {', '.join(blocking)}. "
+        return fail(f"blocking review findings in .claude/worklog/{tid}.md: {', '.join(blocking)}. "
                     "Fix them and re-run /review-mine.")
     return 0
 

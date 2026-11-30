@@ -154,6 +154,37 @@ def review_cycle() -> None:
             should = ctx.main(["defer", "E97-1", "R2", f"--worklog={dw}"])
         left = ctx.review_gate(dw.read_text(encoding="utf-8"))["blocking"]
         expect("defer: should-fix only, must-fix still blocks", f"{must}/{should}/{left}", "1/0/['R1']")
+        # a should-fix on correctness is never deferred (E4-2 R15 was an I9 break labelled should-fix)
+        corr = lambda s: s.replace("| R2 | should-fix | design |", "| R2 | should-fix | correctness |")  # noqa: E731
+        rv.write_text(corr(REVIEW_1), encoding="utf-8")
+        cw = d / "wl-corr.md"
+        with quiet(None):
+            ctx.record_review("E97-1", rv, cw, d / "p3.md")
+        rv.write_text(REVIEW_2.replace("| R2 | fixed |", "| R2 | open |"), encoding="utf-8")
+        with quiet(None):
+            ctx.record_review("E97-1", rv, cw, d / "p3.md")
+            rc = ctx.main(["defer", "E97-1", "R2", f"--worklog={cw}"])
+        ctext = cw.read_text(encoding="utf-8")
+        expect("defer: correctness refused", f"{rc}/{ctx.review_gate(ctext)['blocking']}", "1/['R2']")
+        forged = "\n".join(l.replace("| open |", "| deferred |") if l.startswith("| R2 |") else l for l in ctext.splitlines())
+        expect("gate: hand-edited 'deferred' on correctness blocks", str(ctx.review_gate(forged)["blocking"]), "['R2']")
+        # a must-fix outside correctness (e.g. design) is not deferrable either
+        mf = lambda s: s.replace("| R1 | must-fix | correctness |", "| R1 | must-fix | design |")  # noqa: E731
+        rv.write_text(mf(REVIEW_1), encoding="utf-8")
+        mw = d / "wl-must.md"
+        with quiet(None):
+            ctx.record_review("E97-1", rv, mw, d / "p4.md")
+        rv.write_text(REVIEW_2.replace("| R1 | fixed |", "| R1 | open |"), encoding="utf-8")
+        with quiet(None):
+            ctx.record_review("E97-1", rv, mw, d / "p4.md")
+            rc = ctx.main(["defer", "E97-1", "R1", f"--worklog={mw}"])
+        expect("defer: must-fix refused in any stage", f"{rc}/{'deferred' in mw.read_text(encoding='utf-8')}", "1/False")
+        # a later full round that finds a new correctness problem re-blocks the close, so reviews repeat until none does
+        late = REVIEW_2.replace("## Principles cited", "| R4 | should-fix | correctness | x/src/main/java/A.java:40 | I9 | event lost | human | open |\n\n## Principles cited")
+        rv.write_text(late, encoding="utf-8")
+        with quiet(None):
+            ctx.record_review("E97-1", rv, cw, d / "p3.md")
+        expect("gate: a later round's new correctness finding blocks", str(ctx.review_gate(cw.read_text(encoding="utf-8"))["blocking"]), "['R4']")
         # principle tally: YAGNI cited on a second ticket ⇒ concept-note candidate
         rv.write_text(REVIEW_1.replace("E97-1", "E98-1").replace("| R1 | must-fix | correctness | x/src/main/java/A.java:10 | I3 contiguous watermark | commits past a gap | human | open |\n", "").replace("| R2 |", "| R1 |").replace("| R3 |", "| R2 |"), encoding="utf-8")
         with quiet(None):
@@ -178,6 +209,10 @@ def review_cycle() -> None:
     os.unlink(f.name)
     cm.staged = real
     expect("commit gate: open must-fix blocks close commit", str(rc), "1")
+    cases = [(a, b, c) for a in ctx.SEVERITIES for b in ctx.STAGES for c in (*ctx.STATUSES, "deferred", "typo")]
+    expect("commit gate: same blocking rule as ctx", str([x for x in cases if cm.blocks(*x) != ctx.blocks(*x)]), "[]")
+    passes = sorted({c for a, b, c in cases if a == "should-fix" and b == "correctness" and not ctx.blocks(a, b, c)})
+    expect("gate: correctness passes only fixed or withdrawn", str(passes), "['fixed', 'withdrawn']")
 
 
 def main() -> int:
