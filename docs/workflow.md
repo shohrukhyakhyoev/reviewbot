@@ -1,7 +1,7 @@
 # How I run a ticket (human runbook)
 
 This file is for the human. Claude's rules are in CLAUDE.md, and the reasoning behind this setup is in
-`docs/claude-setup-plan.md` (the current loop: amendment 6).
+`docs/claude-setup-plan.md` (the current loop: amendments 6 and 7).
 
 ## The loop: two commands
 ```
@@ -10,9 +10,9 @@ This file is for the human. Claude's rules are in CLAUDE.md, and the reasoning b
 
 | Phase | What happens | My part | S | M | L |
 |---|---|---|---|---|---|
-| Big picture | pipeline map with "you are here", why it exists, how it works, the core ideas | answer 1 question | 10 min | 10 min | 10 min |
-| Build | Claude builds everything around the core, tests included (red where my code goes) | nothing | 0 | 0 | 0 |
-| Core ideas | per idea: short explanation → 1 question → I write its main logic | answer, write the method | 30 min | 75 min | 2 h |
+| Big picture + design | pipeline map with "you are here", why it exists, what it must do | **design it first:** pieces, order, failure behavior (3–5 sentences) | 10 min | 15 min | 15 min |
+| Compare + build | Claude shows where the spec differs and why, then builds everything around the core | read | 2 min | 5 min | 5 min |
+| Core ideas | per idea: what it must guarantee → failures → red tests (mine + missed) → main logic | **name the failures**, write the method, **debug it** | 30 min | 75 min | 2 h |
 | `/close` | build, review in the background, teach-back, notes, PROGRESS, merge | answer 2 questions | 15 min | 15 min | 20 min |
 | **Total** | | | **~1 h** | **~2 h** | **~3 h** |
 
@@ -33,11 +33,13 @@ decisions that matter with their trade-off. Everything else Claude does, tests, 
 ## During the ticket, by mode
 | Mode | Me | Claude |
 |---|---|---|
-| Pair | answer the core questions, write the main logic of each core idea | the big picture, everything around the core, all tests |
+| Pair | design first, name the failures, write and debug the main logic of each core idea | the big picture, everything around the core, the tests (the core's only after I named the failures) |
 | Delegate | approve the plan, read the summary and the diff, `/code-review` (and `/security-review` on E3-0, E5-1, E5-3, E9-*) | implements, runs `verify.py` |
 | Own (optional) | all production code and tests | asks questions, `/hint` ladder L0 → L4, never the answer |
 
 - **Stuck on my part:** say so. One nudge, then an outline, then Claude offers to write it.
+- **My code is red:** Claude gives the symptom (input, expected, actual), not the cause. Still stuck → the step → the
+  line → it offers to fix it.
 - **Claude asks about a detail that doesn't matter:** say "detail". It decides and moves on.
 - **Want more depth:** "go deeper", or `/notes write <slug>` later for a real interview on one note.
 - **Side questions:** `/btw <question>`. It doesn't pollute the context.
@@ -52,9 +54,10 @@ decisions that matter with their trade-off. Everything else Claude does, tests, 
 2. Starts the fresh-context reviewer (java-mentor, Opus) in the background, and meanwhile asks me 2 questions: the story of
    the ticket, and one failure or trade-off question. A wrong answer is explained and I restate it; it doesn't
    send me away to study.
-3. Review: **two rounds at most.** Claude fixes everything except a must-fix inside a core idea, which is mine. **A
-   must-fix always blocks.** A should-fix still open after round 2 is my choice: fix, or
-   `python scripts/claude/ctx.py defer <ID> R<n>`. Nits don't block.
+3. Review: **full rounds repeat until one finds no new correctness problem**, in the background. Claude fixes its own code;
+   a correctness bug in my main logic comes to me as a symptom. **A must-fix and every correctness finding always block.**
+   Another should-fix may be my choice to postpone after two rounds: `python scripts/claude/ctx.py defer <ID> R<n>`.
+   Nits don't block.
 4. Notes: written from what I already said, no interview. Existing note → one row, no questions. New note → my words from
    the ticket, at most one extra question. ADR only for an architecture choice I made; Claude drafts it with my
    reasoning and I approve the file.
@@ -63,8 +66,10 @@ decisions that matter with their trade-off. Everything else Claude does, tests, 
    re-checks the gate. `--no-verify` exists, and using it is my decision.
 
 ## Calibrating
-`tickets/status.md` records Est h vs Actual h. If a Pair M ticket still takes more than ~2.5 h, look at where the time
-went (questions, review rounds, notes) and tell Claude to cut that, not the core ideas.
+After E5-2, E5-4 and E5-5 ask two things: **can I explain the design and the main failure without notes, and did an M
+ticket take about 2 h?** Fast but I can't explain it → more design and failure work, not more notes. I can explain it but
+it's slow → see where the time went (`tickets/status.md`, worklog) and cut details, notes or waiting, never the design,
+the failures, the debugging or correctness.
 
 ## When things break
 - **Notion unavailable:** notes go to `docs/learning/inbox/<slug>.md` with `notion: pending`. Run

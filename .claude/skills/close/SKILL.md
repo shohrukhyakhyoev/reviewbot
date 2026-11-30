@@ -14,7 +14,8 @@ the board until step 6. If a step really blocks, say what is missing and leave t
 
 1. **Build + acceptance criteria (silent).** `python scripts/claude/verify.py` must end in BUILD SUCCESS with the
    coverage gate passing. Match every criterion above to evidence (test class#method, or a recorded manual check).
-   Missing evidence → write the test yourself (Pair/Delegate) and rerun; in Own, say which and stop. Report one line.
+   Missing evidence → write the test yourself (Pair/Delegate) and rerun; in Own, say which and stop. A criterion the
+   code really fails is a bug: fix yours; one in the human's logic goes to them as a symptom. Report one line.
 2. **Review (Pair/Own), in the background.** No review at the current fingerprint → do steps 2–3 of
    `.claude/skills/review-mine/SKILL.md` now, and go on to step 3 while the mentor runs. Tell it "tests are green, do
    not build". Don't change code until the report is in.
@@ -27,7 +28,8 @@ the board until step 6. If a step really blocks, say what is missing and leave t
    Grade pass / partial / wrong in one sentence. Partial or wrong → explain the gap in ≤ 5 lines, then one sentence
    back from the human closes it. Record it honestly: `pass (2/2)`, `pass (1/2; Q2 explained and restated)`. Only
    a declined answer blocks. Log the answers in the worklog's "Answers (for notes)".
-4. **Findings:** step 5 of `/review-mine`, two rounds at most. At the final fingerprint the gate must say
+4. **Findings:** step 5 of `/review-mine`. Full reviews repeat until one finds no new correctness problem; there is no
+   round limit on correctness. At the **final** fingerprint a review must be recorded and the gate must say
    `REVIEW GATE: clear`. Never edit a finding's status yourself; only `ctx.py record-review`, `skip-nit` and `defer` do.
 5. **Notes + ADR.** Do `harvest` from `.claude/skills/notes/SKILL.md` for the required notes above: written from the logged
    answers, at most **one** extra question in total. Each note must end up `lite` or `understood` and name this ticket.

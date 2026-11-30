@@ -1,6 +1,6 @@
 ---
 name: ticket
-description: Start or resume a reviewbot ticket. Injects the ticket, every spec section it cites, its mode, required notes and worklog, sets it as the current ticket, and opens with the big picture.
+description: Start or resume a reviewbot ticket. Injects the ticket, every spec section it cites, its mode, required notes and worklog, sets it as the current ticket, and opens with the big picture and a design question.
 argument-hint: "<ticket-id, e.g. E4-0>"
 disable-model-invocation: true
 ---
@@ -34,24 +34,30 @@ Reading the spec is **your** job; don't send the human off to read sections.
      SUCCESS/SKIP: done · DEFER/TRANSIENT/BREAKER_PARKED ► pr.review.retry ► retry-worker · TERMINAL ► pr.review.dlq
    ```
 2. **Why it exists:** what goes wrong for a real PR without it (a 2–3 line story).
-3. **How it works:** 3–5 numbered steps, input → decision → output.
-4. **Connects to:** what it uses (done tickets, class names) and who will call it (future tickets).
-5. **Core ideas:** their names, one clause each. Teach each when its step comes. Then one line: "I handle the rest: …".
-6. **Only if true:** deps not all done (stop) · a ticket-vs-spec conflict that matters (the spec wins; name it) · wrong
-   output style or model (the human switches; you can't).
+3. **What it must do:** what goes in, what comes out, what it must guarantee. **Not how.**
+4. **Connects to:** what it can use (done tickets, class names) and who will call it (future tickets).
+5. **Only if true:** deps not all done (stop) · a ticket-vs-spec conflict that matters (the spec wins; name it, unless
+   that gives the design away: then raise it in the comparison) · wrong output style or model (the human switches; you
+   can't).
 
-End with **one** question about the big picture ("what would happen to PR #7 if…"). No traps list, no notes list.
+**Pair:** end with the design question: "**How would you build this?** Main pieces, order, what happens on failure, 3–5
+sentences." Don't name the core ideas, the traps, the mechanism or the spec's choice before they answer.
+**Own:** end with section 3's question. **Delegate:** no question; add "How it works" in 3–5 steps and the plan.
 
 ## 3. Work by mode
-- **Pair** (follow `.claude/output-styles/pair.md`, whatever style is active). The answer to the big-picture question
-  is the go; don't ask for another.
-  1. Build everything around the core in one batch, tests included. Table: file → what → why.
-  2. Per core idea: teach it (3–5 lines, one concrete example) → one coach question → `TODO(human)` with the main
-     logic → run the tests, tidy, next.
-  3. Failure paths are yours: before the review, list every throw site × invariant it could break and pin each with a
-     test. Show the human only a case that changes a core idea.
-  4. Use module-scoped runs (`verify.py verify -pl <module> -am`). The full build runs once, in `/close`.
-  5. When all green, end with: "Ready: `/close`".
+- **Pair** (follow `.claude/output-styles/pair.md`, whatever style is active). The design answer is the go; don't ask
+  for another.
+  1. **Compare:** what is right in their design, at most 3 differences from the spec with reasons. Then "how it works" in
+     3–5 steps, the core ideas by name, and one line: "I handle the rest: …".
+  2. **Build** everything around the core in one batch, with tests for your own code. The core's tests do **not** exist
+     yet. Table: file → what → why.
+  3. **Per core idea:** what it must guarantee → "What could break here?" → their cases plus the missed ones as red tests
+     (one table) → `TODO(human)` with the main logic → "done": red = symptom only, green = tidy, next.
+  4. **The remaining failure paths are yours:** before the review, list every throw site × invariant it could break and pin
+     each with a test. Show the human only a case that changes a core idea. If it exposes a bug in their logic, it is
+     theirs: give the symptom.
+  5. Use module-scoped runs (`verify.py verify -pl <module> -am`). The full build runs once, in `/close`.
+  6. When all green, end with: "Ready: `/close`".
 - **Delegate:** a plan in ≤ 8 lines, wait for the go, implement with tests, `verify.py`, then a ≤ 10-line summary of
   what matters. Suggest `/code-review`, and `/security-review` for E3-0, E5-1, E5-3, E9-*.
 - **Own:** no implementation, no class design. Ask for their plan and first test; help through questions and `/hint`.

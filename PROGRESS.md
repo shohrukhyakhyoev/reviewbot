@@ -14,7 +14,7 @@ entries verbatim to the top of `docs/progress-archive.md`. The point is orientat
 - **Phase:** E5 — review pipeline (E1 core contracts, E2 infra scaffold, E3 webhook gateway and E4 engine done).
 - **Last ticket completed:** E5-0 (Reviews persistence + claim state machine).
 - **Next ticket:** E5-1 (GitHub client foundation, mode Delegate). Execution order and modes: `tickets/status.md` (`python scripts/claude/ctx.py next`).
-- **Claude Code setup:** done 2026-11-12 (`docs/claude-setup-plan.md`); lean ticket loop since 2026-11-30 (amendment 6: big picture + 1–3 core ideas, the human writes the main logic, `/close` does review, teach-back and notes). **No fixed date**; order: core (E1–E5) → E6 → E8 → **first deploy**, simple-first (Docker + GitHub Actions + AWS, single host) → E7, E9, E10 → EKS/Terraform (E11). Jan–Feb: exams, no project time.
+- **Claude Code setup:** done 2026-11-12 (`docs/claude-setup-plan.md`); lean ticket loop since 2026-11-30 (amendments 6 + 7: the human designs first, names the failures, writes and debugs the main logic of 1–3 core ideas; `/close` does review, teach-back and notes). **No fixed date**; order: core (E1–E5) → E6 → E8 → **first deploy**, simple-first (Docker + GitHub Actions + AWS, single host) → E7, E9, E10 → EKS/Terraform (E11). Jan–Feb: exams, no project time.
 - **Build status:** `./mvnw clean verify` green locally after E5-0: 5 reactor modules, 2 237 tests counted by `verify.py` (coverage gates passed, 98.6% overall; `shared` 97.9%, `review-worker` 99.6%, engine branch gate active). Needs Docker running (Testcontainers in all three modules; some surefire `*Test` classes too).
 
 ---

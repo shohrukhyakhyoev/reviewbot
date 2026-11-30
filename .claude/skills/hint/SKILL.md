@@ -38,5 +38,6 @@ disable-model-invocation: true
   attempt, or the human switching this ticket to Pair in `tickets/status.md` (their decision; it gets logged).
 - Stuck at L4 for more than 45 minutes: say so, and suggest a break, re-reading the cited § or the Pair switch.
   Never break the ladder.
-- **Pair mode:** the ladder, the attempt check and the rules above don't apply. One nudge, then an outline in prose,
-  then offer to write it (`.claude/output-styles/pair.md`). Delegate: just explain.
+- **Pair mode:** the ladder, the attempt check and the rules above don't apply. Writing: one nudge, then an outline in
+  prose, then offer to write it. Debugging their own logic: symptom → the step → file:line → offer to fix
+  (`.claude/output-styles/pair.md` section 3). Delegate: just explain.

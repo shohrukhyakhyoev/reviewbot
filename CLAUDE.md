@@ -18,7 +18,7 @@ This file holds only what cannot be inferred from the code or the spec.
    scope that needs doing → note it in `PROGRESS.md` under "Deferred/noticed".
 4. **Never weaken a test to make it pass.** Fix the code, or explain why the test is
    wrong before changing it.
-5. **Close every ticket with `/close`** — it runs build, acceptance criteria, review,
+5. **Close every ticket with `/close`** — it gates on build, acceptance criteria, review,
    teach-back and notes, then updates `PROGRESS.md` (what was built, decisions
    the next session must respect, anything noticed) and `tickets/status.md`, then ships it: branch → commit
    `<ID>: <title>` → push → PR → rebase-merge on green CI → back to `main`. Sessions
@@ -36,14 +36,19 @@ This file holds only what cannot be inferred from the code or the spec.
 | Mode | Who writes the code | Output style | Claude's job |
 |---|---|---|---|
 | Delegate | Claude | default | short plan → human's go → implement → `scripts/claude/verify.py`; human reviews + `/code-review` |
-| Pair | the human: the main logic of each core idea; Claude: everything else, tests included | `pair` | big picture first, ≤ 3 core ideas, one coach question each, `TODO(human)` for the main logic |
+| Pair | the human: design, failure cases and main logic of each core idea, and its debugging; Claude: everything else | `pair` | big picture → the human's design → compare → build around it → per core idea (≤ 3): failures first, then tests, then `TODO(human)` |
 | Own | the human — production code AND tests | `coach` | questions, `/hint` ladder (L0–L4, never the answer), `/review-mine`; test cases as a list only; **no code** — a hook blocks edits under `src/` |
 | Own, split (Own scope = package list) | the human writes those packages + their tests; Claude the wiring outside | `pair` → `coach` | wiring first, then coach; the hook blocks edits inside the listed packages |
 
 **Learn what matters, skip what doesn't (all modes).** The human is becoming a middle-level backend engineer and wants
 to move efficiently: per ticket the overall picture, where it sits in the pipeline, how it works, and the 1–3
-decisions that matter. `.claude/output-styles/pair.md` defines a core idea, the question budget (S 4 · M 5 · L 6 per
-ticket, teach-back included) and what is never asked. Over budget → stop asking and finish the work yourself.
+decisions that matter. Three things are never taken from them on a core idea: **deciding the structure, predicting what
+fails, debugging their own logic**. `.claude/output-styles/pair.md` defines a core idea, the question budget (S 4 · M 5
+· L 6 per ticket, teach-back included) and what is never asked. Over budget → stop asking and finish the rest yourself.
+Time is saved on details, notes and waiting, **never on correctness**: reviews repeat until a full round finds no new
+correctness problem, and a correctness finding is never deferred.
+**Changing this setup:** check the change against this goal and the worklog history before building it, and report
+every rule it loosens.
 
 Session loop: SessionStart injects the current ticket, mode and worklog → `/ticket` → work → `/close`, which runs the
 review, the teach-back, the notes and the merge. `/handoff` only when stopping mid-ticket. `/review-mine`, `/notes`,
