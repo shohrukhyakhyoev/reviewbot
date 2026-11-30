@@ -20,3 +20,7 @@ When an ADR is required: see `docs/learning/ticket-notes.md` (ADR column). `/clo
 | [0002](0002-seeded-random-property-tests.md) | Property-test the OffsetTracker with seeded `java.util.Random`, not jqwik | E4-0 | accepted |
 | [0003](0003-poller-start-mechanism.md) | Start and stop the poller through `SmartLifecycle` | E4-3 | accepted |
 | [0004](0004-poller-fault-scopes.md) | Contain a poller fault while the invariants hold; fail fast when a record would be lost | E4-3 | accepted |
+| [0005](0005-claim-on-finished-rows.md) | A finished row is not always final: SKIPPED reopens or fails, FAILED absorbs redelivery | E5-0 | accepted |
+| [0006](0006-transition-guard-as-enum-table.md) | Guard the review status machine with an enum transition table, not GoF State classes | E5-0 | accepted |
+| [0007](0007-pipeline-core-lives-in-shared.md) | Keep the pipeline core in `shared`, not in a new `core` module | E5-2 | accepted |
+| [0008](0008-redisson-watchdog-alone-renews-the-pr-lock.md) | Let Redisson's watchdog alone renew the PR lock, without our own heartbeat | E5-2 | accepted |

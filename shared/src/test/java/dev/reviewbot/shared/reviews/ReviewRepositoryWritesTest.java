@@ -127,7 +127,7 @@ class ReviewRepositoryWritesTest extends PostgresTestSupport {
     repository.skip(KEY, RECEIVED, FailureClass.PR_CLOSED);
 
     assertRow(ReviewStatus.SKIPPED, 0, 0, "PR_CLOSED");
-    assertThat(repository.isReviewed(42L, "octo/repo", 7, "abc123")).isFalse();
+    assertThat(repository.isReviewed(KEY)).isFalse();
   }
 
   @Test
@@ -233,7 +233,7 @@ class ReviewRepositoryWritesTest extends PostgresTestSupport {
     assertThat(row.get("status")).isEqualTo("SUCCEEDED");
     assertThat(row.get("github_review_id")).isEqualTo(987L);
     assertThat(row.get("completed_at")).isNotNull();
-    assertThat(repository.isReviewed(42L, "octo/repo", 7, "abc123")).isTrue();
+    assertThat(repository.isReviewed(KEY)).isTrue();
   }
 
   @Test

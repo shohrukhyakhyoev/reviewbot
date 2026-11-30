@@ -34,13 +34,14 @@ class ReviewRepositoryReadsTest extends PostgresTestSupport {
   }
 
   @Test
-  void dedupMatchesOnlyTheSameInstallationRepoPrAndSha() {
+  void dedupMatchesOnlyTheSameInstallationRepoPrShaAndRound() {
     seed(KEY, ReviewStatus.SUCCEEDED);
 
     assertThat(isReviewed(new ReviewKey(INSTALLATION, "octo/repo", 7, "other-sha", 1))).isFalse();
     assertThat(isReviewed(new ReviewKey(INSTALLATION, "octo/repo", 8, "abc123", 1))).isFalse();
     assertThat(isReviewed(new ReviewKey(INSTALLATION, "octo/other", 7, "abc123", 1))).isFalse();
     assertThat(isReviewed(new ReviewKey(99L, "octo/repo", 7, "abc123", 1))).isFalse();
+    assertThat(isReviewed(new ReviewKey(INSTALLATION, "octo/repo", 7, "abc123", 2))).isFalse();
   }
 
   @Test
@@ -69,8 +70,7 @@ class ReviewRepositoryReadsTest extends PostgresTestSupport {
   }
 
   private boolean isReviewed(ReviewKey key) {
-    return repository.isReviewed(
-        key.installationId(), key.repoFullName(), key.prNumber(), key.headSha());
+    return repository.isReviewed(key);
   }
 
   private static ReviewKey sha(String headSha) {

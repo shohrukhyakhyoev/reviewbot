@@ -139,21 +139,22 @@ public final class ReviewRepository {
     }
   }
 
-  /** §7.1 steps 1/4 DB fallback when the Redis marker misses: reviewed AND posted, any round. */
-  public boolean isReviewed(long installationId, String repoFullName, int prNumber, String headSha) {
+  /** §7.1 steps 1/4 DB fallback when the Redis marker misses: this round reviewed AND posted. */
+  public boolean isReviewed(ReviewKey key) {
     return jdbc.queryForObject(
         """
         SELECT EXISTS (
           SELECT 1 FROM reviews
            WHERE installation_id = ? AND repo_full_name = ? AND pr_number = ?
-             AND head_sha = ? AND status = 'SUCCEEDED'
+             AND head_sha = ? AND round = ? AND status = 'SUCCEEDED'
         )
         """,
         Boolean.class,
-        installationId,
-        repoFullName,
-        prNumber,
-        headSha);
+        key.installationId(),
+        key.repoFullName(),
+        key.prNumber(),
+        key.headSha(),
+        key.round());
   }
 
   /** §7.1 step 2: reviews a worker is running right now for this installation (index-backed). */
