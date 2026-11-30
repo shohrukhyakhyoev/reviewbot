@@ -18,8 +18,8 @@ This file holds only what cannot be inferred from the code or the spec.
    scope that needs doing → note it in `PROGRESS.md` under "Deferred/noticed".
 4. **Never weaken a test to make it pass.** Fix the code, or explain why the test is
    wrong before changing it.
-5. **Close every ticket with `/close`** — it gates on build, acceptance criteria,
-   review, notes and teach-back, then updates `PROGRESS.md` (what was built, decisions
+5. **Close every ticket with `/close`** — it runs build, acceptance criteria, review,
+   teach-back and notes, then updates `PROGRESS.md` (what was built, decisions
    the next session must respect, anything noticed) and `tickets/status.md`, then ships it: branch → commit
    `<ID>: <title>` → push → PR → rebase-merge on green CI → back to `main`. Sessions
    start cold; PROGRESS.md and `.claude/worklog/<ID>.md` are the memory.
@@ -36,27 +36,26 @@ This file holds only what cannot be inferred from the code or the spec.
 | Mode | Who writes the code | Output style | Claude's job |
 |---|---|---|---|
 | Delegate | Claude | default | short plan → human's go → implement → `scripts/claude/verify.py`; human reviews + `/code-review` |
-| Pair | Claude scaffolds; the human writes every `TODO(human)` | `Learning` | small steps; stop at each decision-bearing point (orderings, validation, compares, transitions) |
+| Pair | the human: the main logic of each core idea; Claude: everything else, tests included | `pair` | big picture first, ≤ 3 core ideas, one coach question each, `TODO(human)` for the main logic |
 | Own | the human — production code AND tests | `coach` | questions, `/hint` ladder (L0–L4, never the answer), `/review-mine`; test cases as a list only; **no code** — a hook blocks edits under `src/` |
-| Own, split (Own scope = package list, e.g. E5-9a `**/finalize/**`) | the human writes those packages + their tests; Claude the wiring outside | `Learning` → `coach` | wiring first, then coach; the hook blocks edits inside the listed packages |
+| Own, split (Own scope = package list) | the human writes those packages + their tests; Claude the wiring outside | `pair` → `coach` | wiring first, then coach; the hook blocks edits inside the listed packages |
 
-Session loop: SessionStart injects the current ticket, mode, required notes and worklog → work →
-`/handoff` before ending a session → `/review-mine` (Pair/Own) → `/notes` → `/close`.
-Build check with `python scripts/claude/verify.py` (summarized output, full log in `target/`).
+**Learn what matters, skip what doesn't (all modes).** The human is becoming a middle-level backend engineer and wants
+to move efficiently: per ticket the overall picture, where it sits in the pipeline, how it works, and the 1–3
+decisions that matter. `.claude/output-styles/pair.md` defines a core idea, the question budget (S 4 · M 5 · L 6 per
+ticket, teach-back included) and what is never asked. Over budget → stop asking and finish the work yourself.
 
-**Note nudge (all modes):** when the work touches a concept or technology from the current ticket's required
-notes, or the human chooses between ≥ 2 viable options the spec didn't dictate, end your reply with ONE line:
-`note-worthy: <what> → concept note <slug>` / `→ tech page <slug>` / `→ ADR candidate`. Don't stop the work,
-don't repeat a nudge in the same session, and add ADR candidates to the worklog's "Decisions pending".
+Session loop: SessionStart injects the current ticket, mode and worklog → `/ticket` → work → `/close`, which runs the
+review, the teach-back, the notes and the merge. `/handoff` only when stopping mid-ticket. `/review-mine`, `/notes`,
+`/tidy` and `/hint` are optional extras. Build check: `python scripts/claude/verify.py` (full log in `target/`).
 
+**Notes** are written by `/close` (`/notes harvest`) from what the human already said; don't raise them during a ticket.
 **ADR focus:** ADRs are the human's interview defense, so spend them on architecture and backend choices
 (messaging and delivery semantics, storage and consistency, concurrency model, failure handling, deployment).
-When such a choice comes up, flag it as an ADR candidate and make sure the ADR is written before `/close`.
-Test-tooling and code-style choices get one line in PROGRESS.md "Key decisions log" instead, unless the
-ticket's notes mapping requires an ADR. Choices the spec Appendix already made (e.g. Kafka over the
-alternatives) are defended in a concept note linking "Appendix #n", not in an ADR.
-**Notes** are written only through `/notes` (its skill holds the interview and section rules). **ADRs stay
-human-written**; `/notes check <slug|ADR file>` reviews a note or ADR with questions only.
+When the human makes such a choice, add it to the worklog's "Decisions pending" and say `→ ADR candidate`; `/close`
+drafts the ADR (≤ 30 lines) with the human's own reasoning and the human approves the file. Test-tooling and
+code-style choices get one line in PROGRESS.md "Key decisions log" instead. Choices the spec Appendix already made
+(e.g. Kafka over the alternatives) are defended in a concept note linking "Appendix #n", not in an ADR.
 
 ## Tech stack (do not substitute)
 
@@ -154,7 +153,7 @@ retry-worker/            delay-aware retry consumer (calls the same core)
 docs/spec-map.md         topic → § → ticket index (navigation only; no spec content)
 docs/workflow.md         how the human runs a ticket (not instructions for you)
 docs/claude-setup-plan.md  Claude Code setup decisions (approved 2026-11-12)
-docs/adr/                implementation decision records — human-written
+docs/adr/                implementation decision records — the human's decisions
 docs/learning/           ticket → required notes mapping, note templates, Notion-offline inbox
 ```
 
@@ -167,6 +166,6 @@ RF=1, ISR=1; production (k8s/MSK) uses RF=3 / ISR=2. Don't chase phantom
 ## Compact instructions
 
 When compacting, preserve: the current ticket ID and mode; sub-steps done and next;
-hint level per sub-problem; failing test names and their causes; decisions made this
-session and ADR candidates; files changed. Drop ticket/spec text and build logs —
+core ideas and which were asked/answered; failing test names and their causes; decisions
+made this session and ADR candidates; files changed. Drop ticket/spec text and build logs —
 they reload via `ctx.py` and `verify.py`.

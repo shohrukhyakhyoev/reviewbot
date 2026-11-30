@@ -23,7 +23,7 @@ ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().par
 sys.path.insert(0, str(ROOT / "scripts" / "claude"))
 import ctx  # noqa: E402
 
-STYLE_FOR_MODE = {"Own": "coach", "Pair": "Learning"}
+STYLE_FOR_MODE = {"Own": "coach", "Pair": "pair"}
 WORKLOG_CAP = 3500
 
 
@@ -58,12 +58,12 @@ def main() -> int:
             ctx_lines.append(f"{tid} is a split Own ticket: {ctx.SPLIT_RULES.format(scope=scope)}")
         want = STYLE_FOR_MODE.get(mode)
         have = output_style()
-        if split and have not in ("coach", "Learning"):
-            warnings.append(f"{tid} is a split Own ticket; use /output-style Learning for the wiring, "
+        if split and have not in ("coach", "pair"):
+            warnings.append(f"{tid} is a split Own ticket; use /output-style pair for the wiring, "
                             f"then /output-style coach for the core (current: '{have}').")
         elif not split and want and have != want:
             warnings.append(f"{tid} is {mode} mode but the output style is '{have}'. Run: /output-style {want}")
-        ctx_lines.append(f"Required notes for {tid} (for the note-nudge rule in CLAUDE.md):\n{ctx.notes_text(tid)}")
+        ctx_lines.append(f"Required notes for {tid} (written by /close; don't raise them earlier):\n{ctx.notes_text(tid)}")
         wl = ctx.read(ctx.worklog_path(tid))
         if wl:
             m = re.search(r"^fingerprint:\s*(\S+)", wl, re.M)
@@ -91,8 +91,8 @@ def main() -> int:
     cs = ctx.progress_block("Current state")
     if cs:
         ctx_lines.append("PROGRESS.md current state:\n" + cs)
-    ctx_lines.append(f"Session source: {source}. Ticket loop: /ticket → work → /handoff (end of session) → "
-                     "/review-mine → /notes → /close.")
+    ctx_lines.append(f"Session source: {source}. Ticket loop: /ticket → work → /close (it runs the review, the "
+                     "teach-back, the notes and the merge). /handoff only when stopping mid-ticket.")
     if warnings:
         ctx_lines.append("Warnings for the human: " + " ".join(warnings))
 

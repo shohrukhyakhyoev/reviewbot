@@ -1,6 +1,6 @@
 ---
 name: close
-description: Ticket close gate. Build, acceptance criteria, review, notes, ADR and teach-back; stops at the first gap. When everything passes it writes PROGRESS.md and the board, then ships - feature branch, commit, push, PR, rebase-merge on green CI, back to main.
+description: Ticket close gate. Build, acceptance criteria, review, teach-back, notes and ADR in one pass; then it writes PROGRESS.md and the board and ships - feature branch, commit, push, PR, rebase-merge on green CI, back to main.
 argument-hint: "[ticket-id, default: current]"
 disable-model-invocation: true
 ---
@@ -9,40 +9,42 @@ disable-model-invocation: true
 
 ---
 
-Run the gates **in order. Stop at the first failure**, say exactly what is missing, and leave the ticket
-`wip`. Don't write PROGRESS.md or the board until gate 7.
+Target: **15 minutes of the human's time.** They answer the teach-back; you do the rest. Don't write PROGRESS.md or
+the board until step 6. If a step really blocks, say what is missing and leave the ticket `wip`.
 
-1. **Build:** `python scripts/claude/verify.py` must end in BUILD SUCCESS with the coverage gate passing.
-2. **Acceptance criteria:** for each criterion above, cite the evidence (test class#method, or a recorded
-   manual check). If any criterion has no evidence, stop.
-3. **Review (Pair/Own):** the check above must say a `/review-mine` was recorded at the current fingerprint,
-   **and** `REVIEW GATE: clear`. Any open must-fix or should-fix means stop: list them, the human fixes them, then
-   `/review-mine` re-reviews. Open nits don't block (the human may `skip-nit` them). Never change a finding's
-   status yourself; only `ctx.py record-review` (from the mentor) or `ctx.py skip-nit` (the human's nit choice) do.
-4. **Notes:** do what `/notes status` does for the required notes (Notion first, inbox fallback). Each one
-   needs status `lite` or `understood` **and** must mention this ticket ID. Missing → list them and stop.
-5. **ADR:** `required` → a `docs/adr/NNNN-*.md` naming this ticket must exist. `if: …` → ask whether that
-   choice came up; if yes, it is required. Check it against the template (≥2 options, a decision, a
-   learning point).
-6. **Teach-back:** ask the number of questions shown above (Own 5 · Pair 3 · Delegate 1), **one at a
-   time**. Build them from this ticket's invariants, known traps and acceptance criteria, plus one from a
-   required concept note. Ask open "why / what happens if" questions, never yes/no, and don't hint at
-   the answer. Grade each **pass / partial / fail** with a one-sentence reason. A partial gets one
-   follow-up. A fail means stop: name the spec § or note to re-read, record it in the worklog, and keep
-   the ticket `wip`.
-7. **All passed:** write these. Show the PROGRESS entry before saving it.
-   - `PROGRESS.md` › Completed (newest first), using the entry template there, including
-     `- Hours: est <Est h> / actual <sum of worklog sessions, confirmed by the human>` and
+1. **Build + acceptance criteria (silent).** `python scripts/claude/verify.py` must end in BUILD SUCCESS with the
+   coverage gate passing. Match every criterion above to evidence (test class#method, or a recorded manual check).
+   Missing evidence → write the test yourself (Pair/Delegate) and rerun; in Own, say which and stop. Report one line.
+2. **Review (Pair/Own), in the background.** No review at the current fingerprint → do steps 2–3 of
+   `.claude/skills/review-mine/SKILL.md` now, and go on to step 3 while the mentor runs. Tell it "tests are green, do
+   not build". Don't change code until the report is in.
+3. **Teach-back,** one question at a time, as many as shown above:
+   - **Q1, the story** (the same every ticket): "Explain this ticket to a teammate: where it sits in the pipeline, why
+     it exists, how it works." 4–6 sentences.
+   - **Then the core idea that matters most:** a failure or trade-off question at middle-engineer interview level, on
+     what their answers so far haven't already shown. No detail recall, no yes/no, no hint in the question.
+
+   Grade pass / partial / wrong in one sentence. Partial or wrong → explain the gap in ≤ 5 lines, then one sentence
+   back from the human closes it. Record it honestly: `pass (2/2)`, `pass (1/2; Q2 explained and restated)`. Only
+   a declined answer blocks. Log the answers in the worklog's "Answers (for notes)".
+4. **Findings:** step 5 of `/review-mine`, two rounds at most. At the final fingerprint the gate must say
+   `REVIEW GATE: clear`. Never edit a finding's status yourself; only `ctx.py record-review`, `skip-nit` and `defer` do.
+5. **Notes + ADR.** Do `harvest` from `.claude/skills/notes/SKILL.md` for the required notes above: written from the logged
+   answers, at most **one** extra question in total. Each note must end up `lite` or `understood` and name this ticket.
+   ADR `required`, an `if: …` choice that came up, or an entry under "Decisions pending" → do `adr` from the same
+   skill. None of those → `adr:n/a`, don't ask.
+6. **Write** (don't show it first; the report in step 7 summarizes it):
+   - `PROGRESS.md` › Completed (newest first), the template there, **≤ 10 lines**: what it does, not a diary. Include
+     `- Hours: est <Est h> / actual <sum of worklog sessions; ask for one number if there is none>` and
      `- Learning: [x] concept:<slug> (<link>) · [x] tech:<slug> · [x] adr:<NNNN or n/a> · teach-back: pass (<k>/<N>)`.
-     Update **Current state** (last completed, next from `python scripts/claude/ctx.py next`, build status).
-     Add constraints future tickets must respect to **Key decisions log** (≤ 2 lines each, linking the ADR).
-     Add anything out of scope to **Deferred / noticed**.
-   - If Completed now has more than 5 entries, move the oldest verbatim to the top of `docs/progress-archive.md`.
-   - `tickets/status.md`: State `done`, Actual h. Never touch Mode.
-   - Worklog: append `- <date> — 0h — closed`.
-   - The commit-msg hook re-checks the Learning line and the board when step 8 commits.
-8. **Ship (git flow).** Only after step 7 is saved. The human running `/close` is the explicit request to
-   commit, push, open the PR and merge it. Do all of this, in order, without asking again:
+     Update **Current state** (last, next from `python scripts/claude/ctx.py next`, build status). **Key decisions log:**
+     only what would make a future ticket wrong if forgotten, ≤ 2 lines each. **Deferred / noticed:** one line per
+     item, only if a future ticket must act on it.
+   - More than 5 Completed entries → move the oldest verbatim to the top of `docs/progress-archive.md`.
+   - `tickets/status.md`: State `done`, Actual h. Never touch Mode. Worklog: `- <date> — 0h — closed`.
+   - The commit-msg hook re-checks the Learning line, the board and the findings when step 7 commits.
+7. **Ship (git flow).** Only after step 6 is saved. The human running `/close` is the explicit request to commit,
+   push, open the PR and merge it. Do all of this, in order, without asking again:
    1. **Start clean.** Must be on `main`. Run `git fetch` and `git pull --ff-only`. Check `git status`: every
       changed file must belong to this ticket (code, tests, docs, `PROGRESS.md`, `tickets/status.md`, the
       worklog). Anything unrelated → list it and ask. Stage files by path, never `git add -A` or `git add .`.
@@ -52,14 +54,16 @@ Run the gates **in order. Stop at the first failure**, say exactly what is missi
       of what changed and why. **No `Co-Authored-By` or any AI-attribution trailer** (the human's saved
       preference overrides the default). Never `--no-verify`. If the hook refuses, fix the cause and stop if
       it is a real gate failure; do not work around it.
-   4–8. **Delegate push → PR → CI → merge → back to `main` to the `ci-runner` subagent** (Agent tool,
-      `subagent_type: "ci-runner"`, runs on Sonnet: waiting on CI is not Opus work). Send only:
+   4. **Push → PR → CI → merge → back to `main`: delegate to the `ci-runner` subagent** (Agent tool,
+      `subagent_type: "ci-runner"`, runs on Sonnet). Send only:
       > Branch `<branch>`. PR title: `<commit subject>`. green runs: `<N>`. PR body:
       > <short body: Built / Tests from the PROGRESS entry, plus any risk worth watching in CI>
+
       `N` = the number of consecutive green CI runs an acceptance criterion demands (e.g. "3 consecutive CI
       runs"), else 1. The agent stops on red without merging; relay its report unchanged. The human decides
       the next move.
-   9. **Report** in 3 lines: the PR link, the new `main` commit, and `Next: /ticket <next id>`
-      (`python scripts/claude/ctx.py next`).
-   If any command in 1–8 fails unexpectedly, stop at that point and say exactly where the repo is left
-   (branch, pushed or not, PR open or not).
+   5. **Report** in ≤ 8 lines: the ticket in two sentences (what the pipeline can do now that it couldn't before), its
+      core ideas, deferred findings if any, the PR link, the new `main` commit, `Next: /ticket <next id>`.
+
+   If any command fails unexpectedly, stop at that point and say exactly where the repo is left (branch, pushed or
+   not, PR open or not).

@@ -1,6 +1,6 @@
 ---
 name: ci-runner
-description: Ships an already-committed reviewbot ticket branch - push, open the PR, watch CI, rebase-merge on green, return to main. Use only when the /close skill delegates step 8.4-8.8 to it.
+description: Ships an already-committed reviewbot ticket branch - push, open the PR, watch CI, rebase-merge on green, return to main. Use only when the /close skill delegates step 7.4 to it.
 tools: Bash, Read
 model: sonnet
 ---

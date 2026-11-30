@@ -3,7 +3,7 @@
 - **Date:** YYYY-MM-DD
 - **Ticket:** E?-?
 - **Status:** accepted | superseded by NNNN
-- **Author:** the human (Claude may review the entry; it doesn't write the reasoning)
+- **Author:** the human's decision; drafted by Claude (Decision and Learning point are the human's reasoning)
 
 <!-- Write an ADR ONLY when you chose between ≥2 viable options that the spec/backlog did not dictate.
      If the spec Appendix already decided it, link "Appendix #n" from a concept note instead.

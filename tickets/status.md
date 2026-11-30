@@ -5,7 +5,7 @@ changing them is a deliberate decision (the PreToolUse guard asks before Claude 
 State and Actual h through `/ticket` (→ `wip`) and `/close` (→ `done`).
 
 - **State:** `todo` · `wip` · `done` · `blocked` (put the reason in the worklog)
-- **Mode:** `Delegate` (Claude builds, you verify) · `Pair` (Learning style; you write the `TODO(human)` cores)
+- **Mode:** `Delegate` (Claude builds, you verify) · `Pair` (pair style; you write the main logic, Claude the rest)
   · `Own` (you write code + tests; Claude coaches, never codes) · `TBD` (decide before starting)
   Own rule (amendment 1): the ticket's core logic *is* an invariant or load-bearing ordering (I1–I10, C-1, I8, I9),
   or a concurrency/idempotency core an interviewer would drill into.

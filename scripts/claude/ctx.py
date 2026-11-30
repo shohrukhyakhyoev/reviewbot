@@ -25,6 +25,8 @@ Subcommands
                             (options --review= --worklog= --principles= override paths; validates first, writes all or nothing)
   review-gate [ID]          exit 1 while any must-fix/should-fix is open
   skip-nit [ID] R<n>        mark an open NIT skipped (the human's choice; refuses anything that is not a nit)
+  defer [ID] R<n>           mark an open SHOULD-FIX deferred (the human's choice; refuses must-fix, and refuses
+                            before two recorded reviews)
 
 Always exits 0 for bundle/hint-state/close-check (skill injection aborts on non-zero).
 """
@@ -56,15 +58,16 @@ REVIEWS_DIR = ROOT / ".review"  # outside .claude/: Claude Code prompts for ever
 PRINCIPLES = ROOT / "docs" / "learning" / "principles.md"
 
 SEVERITIES = ("must-fix", "should-fix", "nit")
-STATUSES = ("open", "fixed", "withdrawn", "skipped")
+STATUSES = ("open", "fixed", "withdrawn", "skipped")  # what a review may set; "deferred" only via `defer`
+REVIEWS_BEFORE_DEFER = 2
 STAGES = ("correctness", "clean-code", "design", "testability")
 FINDINGS_HEADER = "| ID | Severity | Stage | Location | Principle | Why it matters here | Owner | Status |"
 FINDINGS_SEP = "|---|---|---|---|---|---|---|---|"
 
 ID_RE = re.compile(r"(?i)\bE(\d+)-(\d+)([ab]?)\b")
-EXPECTED_STYLE = {"Own": "coach", "Pair": "Learning", "Delegate": "(any; default fine)"}
-MODEL_FOR_MODE = {"Own": "Opus", "Pair": "Sonnet", "Delegate": "Sonnet"}
-TEACH_BACK = {"Own": 5, "Pair": 3, "Delegate": 1}
+EXPECTED_STYLE = {"Own": "coach", "Pair": "pair", "Delegate": "(any; default fine)"}
+MODEL_FOR_MODE = {"Own": "Opus", "Pair": "Opus", "Delegate": "Sonnet"}
+TEACH_BACK = {"Own": 5, "Pair": 2, "Delegate": 1}
 MODE_RULES = {
     "Own": (
         "Human writes ALL production code and tests. Claude coaches only: no code in chat or files "
@@ -73,16 +76,17 @@ MODE_RULES = {
         "answer). /review-mine after green. Teach-back: 5 questions."
     ),
     "Pair": (
-        "Output style Learning. Claude writes wiring/config/test scaffolding in small steps and leaves "
-        "TODO(human) at every decision-bearing point (ordering, validation, compare, state transition). "
-        "Human writes those. /review-mine before /close. Teach-back: 3 questions."
+        "Follow .claude/output-styles/pair.md. Big picture first, then at most 3 core ideas (S 1, M 2, L 3): one "
+        "coach question each, and the human writes its main logic as a whole method, TODO(human). Claude builds "
+        "everything else in one batch, tests included, and never quizzes details. Log the human's answers in the "
+        "worklog; /close writes the notes from them. /close runs the review (2 rounds max) and 2 teach-back questions."
     ),
     "Delegate": (
         "Claude proposes a short plan (files, tests), waits for the human's go, implements, runs "
         "scripts/claude/verify.py. Human reviews the diff and runs /code-review. Teach-back: 1 question."
     ),
 }
-SPLIT_STYLE = "Learning while Claude does the wiring, then coach while the human writes the own-scope core"
+SPLIT_STYLE = "pair while Claude does the wiring, then coach while the human writes the own-scope core"
 SPLIT_RULES = (
     "Split Own ticket. The packages {scope} (code AND tests) are the human's: Claude never writes there, and the "
     "guard denies it. Claude writes only the wiring/config outside them, first, in small steps. Then the human "
@@ -411,7 +415,13 @@ fingerprint: {fp}
 updated: {date}
 
 ## Sub-steps
-- [ ] (break the ticket's scope bullets into steps at ticket start)
+- [ ] (break the ticket's scope bullets into at most 8 steps at ticket start)
+
+## Core ideas (S 1 · M 2 · L 3: idea → the method the human writes)
+
+## Answers (for notes) (the human's words, grammar polish only)
+
+## Handled by Claude (one line each; explain on request)
 
 ## Hint ladder (Own mode; one row per sub-problem; levels L0–L4)
 | Sub-problem | Level | Fingerprint at last hint | Date |
@@ -494,6 +504,18 @@ def review_gate(worklog_text: str, fp: str | None = None) -> dict:
     nits = [f["id"] for f in fs if f["status"] == "open" and f["severity"] == "nit"]
     reviewed = bool(fp and re.search(rf"\|\s*[\d-]+\s*\|\s*{re.escape(fp)}\s*\|", worklog_text))
     return {"blocking": blocking, "open_nits": nits, "reviewed_at_fp": reviewed, "total": len(fs)}
+
+
+def recorded_reviews(worklog_text: str) -> int:
+    return len([r for r in _section_rows(worklog_text, "Reviews") if re.match(r"\|\s*\d{4}-\d\d-\d\d\s*\|", r)])
+
+
+def close_finding(worklog_text: str, fid: str | None, severity: str, status: str) -> str | None:
+    """The worklog with open finding `fid` of exactly that severity set to `status`; None if there is no such one."""
+    f = next((x for x in findings(worklog_text) if x["id"] == fid), None)
+    if not f or f["severity"] != severity or f["status"] != "open":
+        return None
+    return worklog_text.replace(f["raw"], re.sub(r"\|\s*[^|]*\|\s*$", f"| {status} |", f["raw"]), 1)
 
 
 def gate_line(g: dict) -> str:
@@ -894,21 +916,24 @@ def main(argv):
         cmd_close_check(tid)
     elif cmd == "check-all":
         cmd_check_all()
-    elif cmd in ("record-review", "review-gate", "findings", "skip-nit"):
+    elif cmd in ("record-review", "review-gate", "findings", "skip-nit", "defer"):
         t = tid or current()
         if not t:
             print("No current ticket and no ID given.")
             return 0
         wl = Path(opts.get("worklog", worklog_path(t)))
-        if cmd == "skip-nit":
+        if cmd in ("skip-nit", "defer"):
+            severity, status = ("nit", "skipped") if cmd == "skip-nit" else ("should-fix", "deferred")
             fid = next((a for a in args if re.fullmatch(r"R\d+", a)), None)
-            f = next((x for x in findings(read(wl)) if x["id"] == fid), None)
-            if not f or f["severity"] != "nit" or f["status"] != "open":
-                print(f"ERROR: {fid} is not an open nit; only open nits can be skipped.")
+            if cmd == "defer" and recorded_reviews(read(wl)) < REVIEWS_BEFORE_DEFER:
+                print(f"ERROR: a should-fix can be deferred only after {REVIEWS_BEFORE_DEFER} recorded reviews; fix it first.")
                 return 1
-            text = read(wl).replace(f["raw"], re.sub(r"\|\s*[^|]*\|\s*$", "| skipped |", f["raw"]), 1)
+            text = close_finding(read(wl), fid, severity, status)
+            if text is None:
+                print(f"ERROR: {fid} is not an open {severity}; only an open {severity} can be {status}.")
+                return 1
             wl.write_text(text, encoding="utf-8")
-            print(f"{fid} marked skipped (the human's choice). " + gate_line(review_gate(text)))
+            print(f"{fid} marked {status} (the human's choice). " + gate_line(review_gate(text)))
             return 0
         if cmd == "record-review":
             return record_review(t, Path(opts.get("review", REVIEWS_DIR / f"{t}.md")), wl,
