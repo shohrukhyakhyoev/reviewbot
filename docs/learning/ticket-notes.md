@@ -63,6 +63,7 @@ Edit the tables, but keep their shape (slugs in backticks, `;`-separated lists, 
 | `authn-vs-authz` | Authentication vs Authorization | Auth |
 | `jwt` | JWT (signing, claims, short-lived tokens) | Auth › JWT |
 | `hashing-vs-encryption` | Password hashing & salting vs reversible encryption (AEAD) | Auth › password storage (contrast) |
+| `untrusted-input-fencing` | Untrusted input next to instructions: SQL, prompt injection, unguessable delimiters | Security › Injection |
 | `oauth2-oidc` | OAuth2 & OIDC | Auth › OIDC/OAuth2 |
 | `csrf` | CSRF | Auth › RBAC, CSRF, CORS |
 | `containers` | Containers; Dockerfile vs Docker Compose | DevOps › Docker, Containers |
@@ -112,7 +113,7 @@ Edit the tables, but keep their shape (slugs in backticks, `;`-separated lists, 
 | E5-0 | `sql-upsert-constraints`; `gof-state` | `postgresql` | if: transition-guard representation chosen (enum table vs State classes) |
 | E5-1 | `jwt`; `gof-decorator` | — | — |
 | E5-2 | `caching-strategies` | `redis` | — |
-| E5-3 | `gof-adapter`; `gof-factory`; `hashing-vs-encryption` | — | — |
+| E5-3 | `gof-adapter`; `gof-factory`; `hashing-vs-encryption`; `untrusted-input-fencing` | — | — |
 | E5-4 | `caching-levels`; `authn-vs-authz` | — | if: in-memory cache implementation chosen (library vs hand-rolled) |
 | E5-5 | — | — | — |
 | E5-6 | `solid` | — | — |

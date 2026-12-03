@@ -37,6 +37,8 @@
     <kafka-clients.version>3.8.1</kafka-clients.version>
     <redisson.version>3.35.0</redisson.version>
     <wiremock.version>3.9.2</wiremock.version>
+    <anthropic-java.version>3.3.0</anthropic-java.version>
+    <awssdk.version>2.29.52</awssdk.version>
 
     <!-- Coverage gates (spec section 18). Engine branch coverage is "~100%": 0.95 leaves
          room for branches that are genuinely unreachable. Overall line gate: see
@@ -100,6 +102,19 @@
         <groupId>org.redisson</groupId>
         <artifactId>redisson</artifactId>
         <version>${redisson.version}</version>
+      </dependency>
+
+      <dependency>
+        <groupId>com.anthropic</groupId>
+        <artifactId>anthropic-java</artifactId>
+        <version>${anthropic-java.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${awssdk.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
       </dependency>
 
       <!-- Shaded standalone build: keeps WireMock's Jetty off the app classpath. -->

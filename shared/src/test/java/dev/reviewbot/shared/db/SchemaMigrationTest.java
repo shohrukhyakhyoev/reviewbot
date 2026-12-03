@@ -54,7 +54,7 @@ class SchemaMigrationTest {
   @Test
   void appliesCleanlyOnEmptyDatabase() {
     assertThat(firstRun.success).isTrue();
-    assertThat(firstRun.migrationsExecuted).isEqualTo(1);
+    assertThat(firstRun.migrationsExecuted).isEqualTo(2);
   }
 
   @Test
