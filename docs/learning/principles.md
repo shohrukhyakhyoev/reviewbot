@@ -24,7 +24,7 @@ entry in `docs/learning/ticket-notes.md`.
 | Nothing lost on failure paths (§10.2 self-describing DLQ envelope) | — | E1-2 | 1 | — |
 | S-4 data hygiene (never log customer content) | — | E1-2 | 1 | — |
 | Spec is the closed vocabulary (§10.1 classes, §15 alerts by class) | observability | E1-2 | 1 | — |
-| Types that tell the truth (closed set, not strings) | — | E1-2, E3-1 | 2 | yes: propose a registry entry |
+| Types that tell the truth (closed set, not strings) | — | E1-2, E3-1, E5-3 | 3 | yes: propose a registry entry |
 | Optional never as a field or parameter | — | E1-2 | 1 | — |
 | §7.1 breaker open ⇒ BREAKER_PARKED with frozen counters (§11.2) | circuit-breaker | E1-2 | 1 | — |
 | Names that say intent | — | E1-2, E1-4, E3-0, E3-3, E4-4, E4-5, E5-0 | 7 | yes: propose a registry entry |
@@ -46,7 +46,7 @@ entry in `docs/learning/ticket-notes.md`.
 | Types that tell the truth (a `field` parameter carries a field name) | observability | E3-1 | 1 | — |
 | Consistency (one typing rule per reader) | — | E3-1 | 1 | — |
 | Explicit contracts (no hidden coupling between reader and validator) | — | E3-1 | 1 | — |
-| Comments match the code (no unverified claims) | — | E3-1, E4-2, E4-5 | 3 | yes: propose a registry entry |
+| Comments match the code (no unverified claims) | — | E3-1, E4-2, E4-5, E5-3 | 4 | yes: propose a registry entry |
 | SRP (counting vs diagnostic logging in one port) | solid | E3-1 | 1 | — |
 | §6.1 4d every produce failure is a 503 (closed outcome set) | rest-principles | E3-3 | 1 | — |
 | Nothing lost on failure paths | observability | E3-3, E4-2, E4-3, E5-0 | 4 | yes: append to `observability` |
@@ -89,3 +89,7 @@ entry in `docs/learning/ticket-notes.md`.
 | Explicit contracts (uniqueness scope of a lock token) | — | E5-2 | 1 | — |
 | Testability (hidden static dependency) | solid | E5-2 | 1 | — |
 | Explicit contracts (sequential callers only) | redis | E5-2 | 1 | — |
+| A test must fail when the property breaks (AC golden prompt) | — | E5-3 | 1 | — |
+| Acceptance criteria met as written (120 s budget) | — | E5-3 | 1 | — |
+| SRP (the repository adapter translates its own infrastructure errors) and DRY | solid | E5-3 | 1 | — |
+| Coherent limits (the output cap must fit the time budget) | — | E5-3 | 1 | — |

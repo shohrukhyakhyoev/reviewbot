@@ -24,3 +24,4 @@ When an ADR is required: see `docs/learning/ticket-notes.md` (ADR column). `/clo
 | [0006](0006-transition-guard-as-enum-table.md) | Guard the review status machine with an enum transition table, not GoF State classes | E5-0 | accepted |
 | [0007](0007-pipeline-core-lives-in-shared.md) | Keep the pipeline core in `shared`, not in a new `core` module | E5-2 | accepted |
 | [0008](0008-redisson-watchdog-alone-renews-the-pr-lock.md) | Let Redisson's watchdog alone renew the PR lock, without our own heartbeat | E5-2 | accepted |
+| [0009](0009-kms-outage-parks-the-review.md) | Park a review when KMS is down, instead of failing or retrying it | E5-3 | accepted |
