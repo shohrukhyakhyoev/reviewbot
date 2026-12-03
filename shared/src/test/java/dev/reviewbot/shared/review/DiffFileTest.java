@@ -34,6 +34,18 @@ class DiffFileTest {
   }
 
   @Test
+  void anOmittedPatchMustBeEmpty() {
+    assertThatThrownBy(() -> new DiffFile("big.lock", "+x", "modified", true))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("omitted");
+  }
+
+  @Test
+  void aFileIsNotOmittedUnlessSaidSo() {
+    assertThat(new DiffFile("img.png", "", "added").patchOmitted()).isFalse();
+  }
+
+  @Test
   void rejectsANullPatch() {
     assertThatThrownBy(() -> new DiffFile("img.png", null, "added"))
         .isInstanceOf(IllegalArgumentException.class)
