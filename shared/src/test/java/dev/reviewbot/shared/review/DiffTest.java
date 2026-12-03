@@ -24,6 +24,15 @@ class DiffTest {
   }
 
   @Test
+  void isCompleteOnlyWhenNoFileLostItsPatchAndTheListingWasNotCut() {
+    DiffFile omitted = new DiffFile("big.lock", "", "modified", true);
+
+    assertThat(new Diff(List.of(FILE)).isComplete()).isTrue();
+    assertThat(new Diff(List.of(FILE, omitted)).isComplete()).isFalse();
+    assertThat(new Diff(List.of(FILE), true).isComplete()).isFalse();
+  }
+
+  @Test
   void rejectsANullList() {
     assertThatThrownBy(() -> new Diff(null))
         .isInstanceOf(IllegalArgumentException.class)

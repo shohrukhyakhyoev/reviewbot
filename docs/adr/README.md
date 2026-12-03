@@ -25,3 +25,5 @@ When an ADR is required: see `docs/learning/ticket-notes.md` (ADR column). `/clo
 | [0007](0007-pipeline-core-lives-in-shared.md) | Keep the pipeline core in `shared`, not in a new `core` module | E5-2 | accepted |
 | [0008](0008-redisson-watchdog-alone-renews-the-pr-lock.md) | Let Redisson's watchdog alone renew the PR lock, without our own heartbeat | E5-2 | accepted |
 | [0009](0009-kms-outage-parks-the-review.md) | Park a review when KMS is down, instead of failing or retrying it | E5-3 | accepted |
+| [0010](0010-rejected-app-credentials-park-the-review.md) | Park a review when GitHub rejects our App credentials, instead of failing or retrying it | E5-1 | accepted |
+| [0011](0011-github-client-reports-a-partial-diff.md) | The GitHub client reports a partial diff; the pipeline decides what to do with it | E5-1 | accepted |
