@@ -52,7 +52,8 @@ every rule it loosens.
 
 Session loop: SessionStart injects the current ticket, mode and worklog → `/ticket` → work → `/close`, which runs the
 review, the teach-back, the notes and the merge. `/handoff` only when stopping mid-ticket. `/review-mine`, `/notes`,
-`/tidy` and `/hint` are optional extras. Build check: `python scripts/claude/verify.py` (full log in `target/`).
+`/tidy` and `/hint` are optional extras. Build check: `python scripts/claude/verify.py` (full log in `target/`); inner loop:
+`verify.py quick <module> <TestClass>` (~40 s, hung tests killed at 60 s).
 
 **Notes** are written by `/close` (`/notes harvest`) from what the human already said; don't raise them during a ticket.
 **ADR focus:** ADRs are the human's interview defense, so spend them on architecture and backend choices

@@ -43,7 +43,7 @@ For each required note:
    or tech section, and add the ticket to Tickets. Add a sentence of the human's only if a logged answer says
    something new. **No questions.**
 2. **It is new** → create it from the template. Fill the human's sections from the worklog's "Answers (for notes)" and
-   the teach-back, polished only. Fill your sections.
+   the teach-back, polished only. Fill your sections, including "What I missed at first" from the logged "Missed" lines.
 3. **Fact-check** every human sentence against the spec and the code (spec wins). A wrong one gets a
    `Correction (Claude):` line directly under it, with the right answer and its source. Never leave a wrong answer
    standing alone, and never put your own words into the human's section.

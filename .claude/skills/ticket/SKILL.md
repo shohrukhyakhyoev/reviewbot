@@ -56,7 +56,11 @@ sentences." Don't name the core ideas, the traps, the mechanism or the spec's ch
   4. **The remaining failure paths are yours:** before the review, list every throw site × invariant it could break and pin
      each with a test. Show the human only a case that changes a core idea. If it exposes a bug in their logic, it is
      theirs: give the symptom.
-  5. Use module-scoped runs (`verify.py verify -pl <module> -am`). The full build runs once, in `/close`.
+  5. **Runs cost the human's time.** Inner loop = `verify.py quick <module> <TestClass>[,...]` (offline, no
+     format/coverage, hung JVM killed after 60 s): one run after writing a core idea's red tests, one per "done".
+     No scratch-copy reference solution to prove red tests; if the human's logic looks right and a test still
+     fails, check the test first. `verify.py verify -pl <module> -am` once at the failure-path step; the full
+     build once, in `/close`.
   6. When all green, end with: "Ready: `/close`".
 - **Delegate:** a plan in ≤ 8 lines, wait for the go, implement with tests, `verify.py`, then a ≤ 10-line summary of
   what matters. Suggest `/code-review`, and `/security-review` for E3-0, E5-1, E5-3, E9-*.

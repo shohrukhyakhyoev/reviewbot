@@ -5,6 +5,9 @@
   python scripts/claude/verify.py -pl review-worker   # extra Maven args appended to `clean verify`
   python scripts/claude/verify.py test -pl shared     # your own goals (no coverage gate)
   python scripts/claude/verify.py --no-gate           # skip the overall coverage gate step
+  python scripts/claude/verify.py quick shared KeyCryptoDecryptTest[,OtherTest] [seconds]
+      # inner loop: one module's named tests, offline, no clean/format/coverage; the test JVM is
+      # killed after 60 s (or [seconds]: give Testcontainers/lock tests more)
 
 Prints: reactor summary, test totals, failing tests, [ERROR] lines (capped), coverage-rule violations,
 format violations, BUILD result. Full log: target/verify.log. Exit code = Maven's (or the gate's).
@@ -78,9 +81,27 @@ def summarize(lines: list[str]) -> list[str]:
     return uniq
 
 
+QUICK_FLAGS = [
+    "-o", "-Dsurefire.failIfNoSpecifiedTests=false", "-Djacoco.skip=true",
+    "-Dspotless.check.skip=true", "-Dspotless.apply.skip=true",
+]
+QUICK_TIMEOUT_SECONDS = "60"
+
+
+def quick_args(argv: list[str]) -> list[str]:
+    if len(argv) not in (3, 4):
+        sys.exit("usage: verify.py quick <module> <TestClass>[,<TestClass>...] [seconds]")
+    module, tests = argv[1], argv[2]
+    seconds = argv[3] if len(argv) == 4 else QUICK_TIMEOUT_SECONDS
+    # surefire.timeout kills the whole test JVM, so a hung test (an endless loop) cannot block the session
+    return ["test", "-pl", module, "-am", f"-Dtest={tests}", *QUICK_FLAGS, f"-Dsurefire.timeout={seconds}"]
+
+
 def main(argv: list[str]) -> int:
     no_gate = "--no-gate" in argv
     args = [a for a in argv if a != "--no-gate"]
+    if args[:1] == ["quick"]:
+        args = quick_args(args)
     cmd = maven_cmd(args)
     custom_goals = any(not a.startswith("-") for a in args)
     print("$ " + " ".join(cmd))
