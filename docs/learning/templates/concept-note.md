@@ -25,6 +25,10 @@ last-reviewed: YYYY-MM-DD
 |---|---|---|---|
 | E4-0 | `review-worker/.../OffsetTracker.java:42` | I4, §8.4 | releases the permit on every completion |
 
+## What I missed at first (Claude)
+<From the worklog's "Answers (for notes)": per ticket, what the human got wrong or did not see, and the right
+ answer in one line each. ≤ 4 lines. Their weak spots are the interview risk, so name them plainly.>
+
 ## What breaks if it's misused (Claude)
 <Link the trap or invariant: e.g. "synchronized around blocking I/O pins the carrier (CLAUDE.md trap, §19.1)".
  Describe the failure as a concrete scenario.>
