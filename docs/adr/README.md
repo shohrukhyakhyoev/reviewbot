@@ -27,3 +27,6 @@ When an ADR is required: see `docs/learning/ticket-notes.md` (ADR column). `/clo
 | [0009](0009-kms-outage-parks-the-review.md) | Park a review when KMS is down, instead of failing or retrying it | E5-3 | accepted |
 | [0010](0010-rejected-app-credentials-park-the-review.md) | Park a review when GitHub rejects our App credentials, instead of failing or retrying it | E5-1 | accepted |
 | [0011](0011-github-client-reports-a-partial-diff.md) | The GitHub client reports a partial diff; the pipeline decides what to do with it | E5-1 | accepted |
+| [0012](0012-caffeine-for-the-author-permission-cache.md) | Build the author-permission cache on Caffeine, not a hand-rolled map | E5-4 | accepted |
+| [0013](0013-gateway-carries-the-pr-author.md) | The gateway carries the PR author in the envelope, so step 2.5 needs no extra GitHub call | E5-4 | accepted |
+| [0014](0014-rate-count-ignores-stale-claims.md) | The step-2 rate count ignores claims untouched for the stale-PROCESSING window | E5-4 | accepted |

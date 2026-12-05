@@ -13,7 +13,7 @@ class ReviewRepositoryClaimTest extends PostgresTestSupport {
   private static final ReviewKey KEY = new ReviewKey(42L, "octo/repo", 7, "abc123", 1);
   private static final Instant RECEIVED = Instant.parse("2026-11-20T10:15:30Z");
 
-  private final ReviewRepository repository = new ReviewRepository(JDBC);
+  private final ReviewRepository repository = new ReviewRepository(JDBC, STALE_PROCESSING);
 
   @Test
   void noRowInsertsProcessingWithOneErrorAttemptStampedWithTheHeaderTime() {

@@ -28,7 +28,7 @@ class ReviewRepositoryClaimRaceTest extends PostgresTestSupport {
   private static final ClaimRequest REQUEST =
       new ClaimRequest(KEY, Instant.parse("2026-11-20T10:15:30Z"), false, false);
 
-  private final ReviewRepository repository = new ReviewRepository(JDBC);
+  private final ReviewRepository repository = new ReviewRepository(JDBC, STALE_PROCESSING);
 
   @BeforeEach
   void gateInserts() {

@@ -423,7 +423,9 @@ class EngineKafkaIT {
             pr,
             "sha-" + sequence,
             false,
-            false));
+            false,
+            "octocat",
+            null));
   }
 
   private static String bootstrap() {

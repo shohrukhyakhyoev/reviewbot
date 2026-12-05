@@ -80,7 +80,7 @@ public abstract class RedisTestSupport extends PostgresTestSupport {
   }
 
   protected DedupService dedupOn(GenericContainer<?> redis) {
-    return new DedupService(clientFor(redis), new ReviewRepository(JDBC));
+    return new DedupService(clientFor(redis), new ReviewRepository(JDBC, STALE_PROCESSING));
   }
 
   protected ReviewLockService locksOn(GenericContainer<?> redis) {

@@ -19,7 +19,7 @@ class ReviewRepositoryReclaimTest extends PostgresTestSupport {
   private static final Instant DEFERRED = Instant.parse("2026-11-20T10:20:00Z");
   private static final Instant POSTED = Instant.parse("2026-11-20T10:30:00Z");
 
-  private final ReviewRepository repository = new ReviewRepository(JDBC);
+  private final ReviewRepository repository = new ReviewRepository(JDBC, STALE_PROCESSING);
 
   @Test
   void awaitingRetryParkedOnAnErrorIsReclaimedAndCountsTheAttempt() {

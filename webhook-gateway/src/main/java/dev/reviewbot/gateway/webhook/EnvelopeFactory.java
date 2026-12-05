@@ -37,7 +37,9 @@ final class EnvelopeFactory {
             payload.prNumber(),
             payload.headSha(),
             false,
-            false);
+            false,
+            payload.authorLogin(),
+            payload.authorAssociation());
     EnvelopeValidator.validate(envelope);
     return envelope;
   }

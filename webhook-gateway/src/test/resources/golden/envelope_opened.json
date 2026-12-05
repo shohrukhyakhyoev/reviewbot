@@ -9,5 +9,7 @@
   "pr_number": 17,
   "head_sha": "9f2c1b7e4d3a8c6b5e0f1a2d3c4b5a69788f0e1d",
   "force": false,
-  "replay": false
+  "replay": false,
+  "author_login": "octocat",
+  "author_association": "CONTRIBUTOR"
 }

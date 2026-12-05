@@ -42,7 +42,22 @@ final class PullRequestPayloadReader {
         text(root, "/repository/full_name"),
         positiveInt(root, "/pull_request/number"),
         text(root, "/pull_request/head/sha"),
-        instant(root, "/pull_request/updated_at"));
+        instant(root, "/pull_request/updated_at"),
+        text(root, "/pull_request/user/login"),
+        optionalText(root, "/pull_request/author_association"));
+  }
+
+  // Only the contributors policy reads it, and an absent value there means "no prior contribution",
+  // so a missing association must not cost the whole review.
+  private static String optionalText(JsonNode root, String pointer) {
+    JsonNode node = root.at(pointer);
+    if (node.isMissingNode() || node.isNull()) {
+      return null;
+    }
+    if (!node.isTextual() || node.textValue().isBlank()) {
+      throw new MalformedPayloadException(pointer);
+    }
+    return node.textValue();
   }
 
   // GitHub is expected to send it (unverified); absent or null means "not a draft", so we err toward

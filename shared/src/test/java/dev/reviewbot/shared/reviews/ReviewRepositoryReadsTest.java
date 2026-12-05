@@ -15,7 +15,7 @@ class ReviewRepositoryReadsTest extends PostgresTestSupport {
   private static final long INSTALLATION = 42L;
   private static final ReviewKey KEY = new ReviewKey(INSTALLATION, "octo/repo", 7, "abc123", 1);
 
-  private final ReviewRepository repository = new ReviewRepository(JDBC);
+  private final ReviewRepository repository = new ReviewRepository(JDBC, STALE_PROCESSING);
 
   @Test
   void aSucceededRowIsReviewed() {
@@ -69,8 +69,27 @@ class ReviewRepositoryReadsTest extends PostgresTestSupport {
     assertThat(repository.countInFlight(INSTALLATION)).isZero();
   }
 
+  // §17 row 6: a crashed worker's claims must not hold the cap shut against their own redelivery.
+  @Test
+  void rateCountSkipsClaimsUntouchedForTheWindow() {
+    seed(sha("live"), ReviewStatus.PROCESSING);
+    seed(sha("live-post"), ReviewStatus.POSTING);
+    seed(sha("crashed"), ReviewStatus.PROCESSING);
+    seed(sha("crashed-post"), ReviewStatus.POSTING);
+    untouchedFor(sha("crashed"), "10 minutes 1 second");
+    untouchedFor(sha("crashed-post"), "1 hour");
+    untouchedFor(sha("live"), "9 minutes 50 seconds");
+
+    assertThat(repository.countInFlight(INSTALLATION)).isEqualTo(2);
+  }
+
   private boolean isReviewed(ReviewKey key) {
     return repository.isReviewed(key);
+  }
+
+  private static void untouchedFor(ReviewKey key, String age) {
+    JDBC.update(
+        "UPDATE reviews SET updated_at = now() - ?::interval WHERE head_sha = ?", age, key.headSha());
   }
 
   private static ReviewKey sha(String headSha) {

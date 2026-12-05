@@ -53,7 +53,9 @@ class WebhookEnqueuerTest {
           7,
           "0123456789abcdef0123456789abcdef01234567",
           false,
-          false);
+          false,
+          "octocat",
+          null);
 
   private final DeliveryDedup dedup = mock(DeliveryDedup.class);
 

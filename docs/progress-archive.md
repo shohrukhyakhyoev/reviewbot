@@ -3,6 +3,14 @@
 Completed entries moved out of `PROGRESS.md` once it holds more than 5 (newest at the top here too).
 Verbatim, never edited. Not auto-read by any session; open it when you need history.
 
+### [E4-5] Engine integration test — 2026-11-25
+- Built: `EngineKafkaIT` (failsafe, Testcontainers `cp-kafka:7.6.1`, 6-partition `review.requested`, a fresh group per test starting at the log end) runs the real engine on a real broker in six scenarios: load (no same-PR overlap I2, per-PR order, one outcome each I5, committed = log end I3, exactly 200 permits I4); backpressure pause → resume → drain with no rebalance (§8.1); a second instance joining mid-load (I2 across instances, I7); a coalescing burst (1 run + K−1 superseded); abrupt loss (B re-receives the uncommitted range); a zombie finishing after the handover (I7, I4). Harness: `StubJobExecutor` (seeded latency/failure, holds, `slowDown`, `kill`), `ConsumerProbe` (wraps the real consumer), `ExecutionLog` (overlap and order detectors). Failsafe activated in `review-worker`; parent POM points failsafe at `${project.build.outputDirectory}` (Boot repackage moves classes under `BOOT-INF/`).
+- Decisions: see Key decisions (IT harness, cross-instance I2). Deliberate deviation (R11): the ticket said test-only, but package-private `Engine.availablePermits()` (semaphore now a field) lets I4 be asserted as equality. Scenarios 3/5 allow re-executions and forbid lost offsets (at-least-once). Mode Pair: the human wrote `ExecutionLog.samePrOverlaps`; Claude wrote the harness, the scenarios, `ExecutionLogTest` and review fixes R1–R15.
+- Files/modules: review-worker tests `EngineKafkaIT`, `ConsumerProbe`, `StubJobExecutor`, `ExecutionLog`, `ExecutionLogTest`; test deps awaitility, testcontainers `junit-jupiter` + `kafka`; `Engine.availablePermits()`.
+- Tests: 6 IT scenarios, waits on invariants only (`await().until`, no sleeps in the IT), seed logged and replayable (`-Dengine.it.seed=`); ≥ 8 green local runs, 3 consecutive CI runs at ship; mutation check: `revocationGrace` 1 ms fails scenario 3 (2/2). `verify.py` green: 2 099 tests, 98.8% overall, `review-worker` 99.6%; IT coverage lands in `jacoco.exec`. Five `/review-mine` rounds (R1–R15: 7 should-fix, 8 nits, all fixed); one `/tidy` pass.
+- Hours: est 5 / actual 4.5
+- Learning: [x] tech:testcontainers-wiremock (https://app.notion.com/p/423997ba8e7c81bda4e5f23a9f7f27f2; `lite`, new) · [x] adr:n/a · teach-back: pass (3/3; Q1 and Q2 needed a follow-up)
+
 ---
 
 ### [E4-4] Rebalance listener + shutdown — 2026-11-25

@@ -56,6 +56,11 @@ final class GitHubJson {
     return field.isTextual() ? field.asText() : "";
   }
 
+  static String textOrNull(JsonNode node, String pointer) {
+    JsonNode field = node.at(pointer);
+    return field.isTextual() && !field.asText().isBlank() ? field.asText() : null;
+  }
+
   static boolean bool(JsonNode node, String pointer) {
     JsonNode field = node.at(pointer);
     if (!field.isBoolean()) {

@@ -185,7 +185,7 @@ class DedupCheckTest extends RedisTestSupport {
   void aRefusedConnectionFallsBackToTheDatabase() throws IOException {
     seed(KEY, ReviewStatus.SUCCEEDED);
     DedupService dedup =
-        new DedupService(clientFor(urlOfClosedPort()), new ReviewRepository(JDBC));
+        new DedupService(clientFor(urlOfClosedPort()), new ReviewRepository(JDBC, STALE_PROCESSING));
 
     assertThat(dedup.check(KEY)).isEqualTo(Verdict.ALREADY_REVIEWED);
   }
@@ -223,7 +223,7 @@ class DedupCheckTest extends RedisTestSupport {
   }
 
   private DedupService dedupOnUrl(String redisUrl) {
-    return new DedupService(clientFor(redisUrl), new ReviewRepository(JDBC));
+    return new DedupService(clientFor(redisUrl), new ReviewRepository(JDBC, STALE_PROCESSING));
   }
 
   private void seedMarker(GenericContainer<?> redis) {
@@ -233,7 +233,8 @@ class DedupCheckTest extends RedisTestSupport {
   private static ReviewRepository deadDatabase() {
     return new ReviewRepository(
         new JdbcTemplate(
-            new DriverManagerDataSource("jdbc:postgresql://localhost:1/none", "u", "p")));
+            new DriverManagerDataSource("jdbc:postgresql://localhost:1/none", "u", "p")),
+        STALE_PROCESSING);
   }
 
   private static void seed(ReviewKey key, ReviewStatus status) {

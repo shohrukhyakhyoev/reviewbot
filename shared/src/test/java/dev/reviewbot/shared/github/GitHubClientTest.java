@@ -51,7 +51,8 @@ class GitHubClientTest {
   private static final String PR_JSON =
       """
       {"number":7,"state":"closed","merged":true,"draft":false,
-       "head":{"sha":"abc123","ref":"feature"},"updated_at":"2026-12-03T09:30:00Z"}
+       "head":{"sha":"abc123","ref":"feature"},"updated_at":"2026-12-03T09:30:00Z",
+       "user":{"login":"octocat"},"author_association":"CONTRIBUTOR"}
       """;
 
   @RegisterExtension
@@ -74,7 +75,15 @@ class GitHubClientTest {
     PullRequest pr = client.getPullRequest(PR);
 
     assertThat(pr)
-        .isEqualTo(new PullRequest("closed", true, false, "abc123", Instant.parse("2026-12-03T09:30:00Z")));
+        .isEqualTo(
+            new PullRequest(
+                "closed",
+                true,
+                false,
+                "abc123",
+                Instant.parse("2026-12-03T09:30:00Z"),
+                "octocat",
+                "CONTRIBUTOR"));
     assertThat(pr.isOpen()).isFalse();
     GITHUB.verify(
         getRequestedFor(urlEqualTo(PULL_PATH))
