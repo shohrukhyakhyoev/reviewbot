@@ -43,8 +43,8 @@ This file holds only what cannot be inferred from the code or the spec.
 **Learn what matters, skip what doesn't (all modes).** The human is becoming a middle-level backend engineer and wants
 to move efficiently: per ticket the overall picture, where it sits in the pipeline, how it works, and the 1–3
 decisions that matter. Three things are never taken from them on a core idea: **deciding the structure, predicting what
-fails, debugging their own logic**. `.claude/output-styles/pair.md` defines a core idea, the question budget (S 4 · M 5
-· L 6 per ticket, teach-back included) and what is never asked. Over budget → stop asking and finish the rest yourself.
+fails, debugging their own logic**. `.claude/output-styles/pair.md` defines a core idea, the question budget (S 7 · M 8
+· L 9 per ticket, teach-back included) and what is never asked. Over budget → stop asking and finish the rest yourself.
 Time is saved on details, notes and waiting, **never on correctness**: reviews repeat until a full round finds no new
 correctness problem, and a correctness finding is never deferred.
 **Changing this setup:** check the change against this goal and the worklog history before building it, and report

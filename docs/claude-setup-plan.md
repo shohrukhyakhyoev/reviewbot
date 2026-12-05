@@ -517,3 +517,14 @@ engineer, and it did neither check before it was built. Where the two differ, th
   ≤ 4 lines; ADRs are drafted by Claude with the human's reasoning. Pair's recommended model became Opus (was Sonnet).
 - **Judge it after E5-2, E5-4 and E5-5:** can the human explain the design and the main failure without notes, and did an M
   ticket take about 2 h?
+
+## Amendment 8 (2026-12-05): specific teach-back questions
+
+Requested by the human (E5-4): "don't ask general questions; be specific; ask 5 specific questions rather than 2 general."
+
+- **Evidence:** the general "story" question went partial in E5-1 and needed a restatement in E5-2; scenario questions
+  (E5-4's five author scenarios) drew precise answers.
+- **Now:** Pair teach-back 5 (was 2); Own stays 5, Delegate 1. Every teach-back question in every mode is a concrete scenario
+  from the ticket with one thing to predict or explain: Q1 one event walked through the flow, then one per core idea,
+  one on the logged "Missed" lines, one trade-off. Question budget S 7 · M 8 · L 9; `/close` ~25 min.
+- **Loosens no rule.** Cost: about 10 more minutes of the human's time per ticket.

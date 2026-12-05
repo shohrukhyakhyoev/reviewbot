@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 ---
 
-Target: **15 minutes of the human's time.** They answer the teach-back; you do the rest. Don't write PROGRESS.md or
+Target: **25 minutes of the human's time** (Delegate: 10). They answer the teach-back; you do the rest. Don't write PROGRESS.md or
 the board until step 6. If a step really blocks, say what is missing and leave the ticket `wip`.
 
 1. **Build + acceptance criteria (silent).** `python scripts/claude/verify.py` must end in BUILD SUCCESS with the
@@ -19,14 +19,17 @@ the board until step 6. If a step really blocks, say what is missing and leave t
 2. **Review (Pair/Own), in the background.** No review at the current fingerprint → do steps 2–3 of
    `.claude/skills/review-mine/SKILL.md` now, and go on to step 3 while the mentor runs. Tell it "tests are green, do
    not build". Don't change code until the report is in.
-3. **Teach-back,** one question at a time, as many as shown above:
-   - **Q1, the story** (the same every ticket): "Explain this ticket to a teammate: where it sits in the pipeline, why
-     it exists, how it works." 4–6 sentences.
-   - **Then the core idea that matters most:** a failure or trade-off question at middle-engineer interview level, on
-     what their answers so far haven't already shown. No detail recall, no yes/no, no hint in the question.
+3. **Teach-back,** one question at a time, as many as shown above. **Every question is specific** (the human's request,
+   amendment 8): a concrete scenario from this ticket (a named PR, author, SHA, failure, interleaving, or a line of their
+   own code) and one thing to predict or explain. Never "explain the ticket", "what is X?" or "why is X important?".
+   - **Q1, the flow:** one concrete event walked through this ticket's part of the pipeline: what happens at each step,
+     what is written, what outcome it ends in. This covers where it sits, why and how.
+   - **The rest:** at least one per core idea (a failure or interleaving to predict), at least one on what the logged
+     "Missed" lines show, and one trade-off tied to a choice made in this ticket ("here, why X and not Y, what does Y
+     break?"). No detail recall (names, signatures, config values), no yes/no, no hint in the question.
 
    Grade pass / partial / wrong in one sentence. Partial or wrong → explain the gap in ≤ 5 lines, then one sentence
-   back from the human closes it. Record it honestly: `pass (2/2)`, `pass (1/2; Q2 explained and restated)`. Only
+   back from the human closes it. Record it honestly: `pass (5/5)`, `pass (4/5; Q3 explained and restated)`. Only
    a declined answer blocks. Log the answers in the worklog's "Answers (for notes)".
 4. **Findings:** step 5 of `/review-mine`. Full reviews repeat until one finds no new correctness problem; there is no
    round limit on correctness. At the **final** fingerprint a review must be recorded and the gate must say
