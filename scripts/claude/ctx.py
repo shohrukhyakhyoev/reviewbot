@@ -67,7 +67,7 @@ FINDINGS_SEP = "|---|---|---|---|---|---|---|---|"
 ID_RE = re.compile(r"(?i)\bE(\d+)-(\d+)([ab]?)\b")
 EXPECTED_STYLE = {"Own": "coach", "Pair": "pair", "Delegate": "(any; default fine)"}
 MODEL_FOR_MODE = {"Own": "Opus", "Pair": "Opus", "Delegate": "Sonnet"}
-TEACH_BACK = {"Own": 5, "Pair": 2, "Delegate": 1}
+TEACH_BACK = {"Own": 5, "Pair": 5, "Delegate": 1}
 MODE_RULES = {
     "Own": (
         "Human writes ALL production code and tests. Claude coaches only: no code in chat or files "
@@ -81,7 +81,7 @@ MODE_RULES = {
         "what could break BEFORE its tests exist, then red tests, then they write the main logic as a whole method, "
         "TODO(human). A bug in their logic: give the symptom, never the cause or the fix. Never quiz details. Log their "
         "answers in the worklog; /close writes the notes. Reviews repeat until a full round finds no new correctness "
-        "problem; a correctness finding is never deferred. Teach-back: 2 questions."
+        "problem; a correctness finding is never deferred. Teach-back: 5 specific scenario questions."
     ),
     "Delegate": (
         "Claude proposes a short plan (files, tests), waits for the human's go, implements, runs "

@@ -13,8 +13,8 @@ This file is for the human. Claude's rules are in CLAUDE.md, and the reasoning b
 | Big picture + design | pipeline map with "you are here", why it exists, what it must do | **design it first:** pieces, order, failure behavior (3–5 sentences) | 10 min | 15 min | 15 min |
 | Compare + build | Claude shows where the spec differs and why, then builds everything around the core | read | 2 min | 5 min | 5 min |
 | Core ideas | per idea: what it must guarantee → failures → red tests (mine + missed) → main logic | **name the failures**, write the method, **debug it** | 30 min | 75 min | 2 h |
-| `/close` | build, review in the background, teach-back, notes, PROGRESS, merge | answer 2 questions | 15 min | 15 min | 20 min |
-| **Total** | | | **~1 h** | **~2 h** | **~3 h** |
+| `/close` | build, review in the background, teach-back, notes, PROGRESS, merge | answer 5 specific scenario questions | 25 min | 25 min | 30 min |
+| **Total** | | | **~1 h 15** | **~2 h 10** | **~3 h 10** |
 
 **What I should be able to say after a ticket:** where it sits in the pipeline, why it exists, how it works, and the 1–3
 decisions that matter with their trade-off. Everything else Claude does, tests, and lists in the worklog under
@@ -51,8 +51,9 @@ decisions that matter with their trade-off. Everything else Claude does, tests, 
 
 ## What `/close` does
 1. Full build + every acceptance criterion matched to a test.
-2. Starts the fresh-context reviewer (java-mentor, Opus) in the background, and meanwhile asks me 2 questions: the story of
-   the ticket, and one failure or trade-off question. A wrong answer is explained and I restate it; it doesn't
+2. Starts the fresh-context reviewer (java-mentor, Opus) in the background, and meanwhile asks me 5 specific questions, each a
+   concrete scenario from the ticket: one event walked through the flow, one per core idea, one on what I missed, one
+   trade-off. A wrong answer is explained and I restate it; it doesn't
    send me away to study.
 3. Review: **full rounds repeat until one finds no new correctness problem**, in the background. Claude fixes its own code;
    a correctness bug in my main logic comes to me as a symptom. **A must-fix and every correctness finding always block.**

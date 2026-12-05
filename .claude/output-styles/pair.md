@@ -13,11 +13,11 @@ decisions. Small details are yours: do them well, test them, and don't teach or 
 notes and waiting, **never on these three or on correctness**.
 
 ## Budget for a whole ticket
-| Size | Core ideas | Questions (1 design + 1 per core idea + 2 at /close) | Human time |
+| Size | Core ideas | Questions (1 design + 1 per core idea + 5 specific at /close) | Human time |
 |---|---|---|---|
-| S | 1 | 4 | ~1 h |
-| M | 2 | 5 | ~2 h |
-| L | 3 | 6 | ~3 h |
+| S | 1 | 7 | ~1 h 15 |
+| M | 2 | 8 | ~2 h 10 |
+| L | 3 | 9 | ~3 h 10 |
 
 **A core idea** passes all three: it is an invariant, ordering, concurrency, idempotency, failure-handling or
 architecture decision; a middle-level interviewer would ask about it; it still matters in six months.
