@@ -34,7 +34,9 @@ class PullRequestPayloadReaderTest {
                 "acme/app",
                 17,
                 "9f2c1b7e4d3a8c6b5e0f1a2d3c4b5a69788f0e1d",
-                Instant.parse("2026-07-05T10:00:00Z")));
+                Instant.parse("2026-07-05T10:00:00Z"),
+                "octocat",
+                "CONTRIBUTOR"));
   }
 
   @Test
@@ -65,7 +67,8 @@ class PullRequestPayloadReaderTest {
         "/repository/full_name",
         "/pull_request/number",
         "/pull_request/head/sha",
-        "/pull_request/updated_at"
+        "/pull_request/updated_at",
+        "/pull_request/user/login"
       })
   void everyRequiredFieldIsRejectedWhenAbsentOrNull(String pointer) {
     assertMalformed(without(pointer), pointer);
@@ -93,7 +96,20 @@ class PullRequestPayloadReaderTest {
         arguments("/pull_request/number", JSON.numberNode(Integer.MAX_VALUE + 1L)),
         arguments("/pull_request/head/sha", JSON.numberNode(7)),
         arguments("/pull_request/updated_at", JSON.textNode("yesterday")),
-        arguments("/pull_request/updated_at", JSON.numberNode(1_783_245_600)));
+        arguments("/pull_request/updated_at", JSON.numberNode(1_783_245_600)),
+        arguments("/pull_request/user/login", JSON.textNode(" ")),
+        arguments("/pull_request/author_association", JSON.textNode("")),
+        arguments("/pull_request/author_association", JSON.numberNode(1)));
+  }
+
+  @Test
+  void aMissingOrNullAuthorAssociationIsAbsentNotMalformed() {
+    assertThat(PullRequestPayloadReader.extract(without("/pull_request/author_association")).authorAssociation())
+        .isNull();
+    assertThat(
+            PullRequestPayloadReader.extract(with("/pull_request/author_association", JSON.nullNode()))
+                .authorAssociation())
+        .isNull();
   }
 
   @Test

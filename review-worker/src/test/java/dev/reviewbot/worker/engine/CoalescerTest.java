@@ -37,7 +37,9 @@ class CoalescerTest {
             17,
             headSha,
             false,
-            false);
+            false,
+            "octocat",
+            null);
     return record(offset, EnvelopeSerde.toBytes(envelope));
   }
 

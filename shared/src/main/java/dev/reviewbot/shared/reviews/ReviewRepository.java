@@ -3,9 +3,11 @@ package dev.reviewbot.shared.reviews;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -14,9 +16,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import dev.reviewbot.shared.failure.FailureClass;
 import dev.reviewbot.shared.failure.FailureKind;
+import dev.reviewbot.shared.failure.PostgresCalls;
 
 /** The {@code reviews} table (§5.1): the claim (§7.1 step 6) and the handler writes (§7.2). */
 public final class ReviewRepository {
+
 
   /** §7.1 step 6 backstop; the §7.2 handler normally dead-letters at 5 first. */
   private static final int MAX_ERROR_ATTEMPTS_AT_CLAIM = 5;
@@ -29,9 +33,14 @@ public final class ReviewRepository {
       EnumSet.of(FailureKind.TRANSIENT, FailureKind.DEFER, FailureKind.BREAKER_REMNANT);
 
   private final JdbcTemplate jdbc;
+  // §12 staleProcessing. A claim untouched this long is a crashed worker's (§17 row 6): counting it
+  // in step 2 would defer the very redelivery that reclaims it. Deviates from §7.1 step 2's literal
+  // SQL (ADR candidate).
+  private final Duration staleProcessing;
 
-  public ReviewRepository(JdbcTemplate jdbc) {
+  public ReviewRepository(JdbcTemplate jdbc, Duration staleProcessing) {
     this.jdbc = jdbc;
+    this.staleProcessing = Objects.requireNonNull(staleProcessing, "staleProcessing");
   }
 
   /** §7.1 step 6. Call only while holding the PR lock (step 5). */
@@ -157,15 +166,19 @@ public final class ReviewRepository {
         key.round());
   }
 
-  /** §7.1 step 2: reviews a worker is running right now for this installation (index-backed). */
+  /** §7.1 step 2: claims a live worker holds for this installation right now (index-backed). */
   public long countInFlight(long installationId) {
-    return jdbc.queryForObject(
-        """
-        SELECT count(*) FROM reviews
-         WHERE installation_id = ? AND status IN ('PROCESSING', 'POSTING')
-        """,
-        Long.class,
-        installationId);
+    return PostgresCalls.parkingOnOutage(
+        () ->
+            jdbc.queryForObject(
+                """
+                SELECT count(*) FROM reviews
+                 WHERE installation_id = ? AND status IN ('PROCESSING', 'POSTING')
+                   AND updated_at > now() - make_interval(secs => ?)
+                """,
+                Long.class,
+                installationId,
+                staleProcessing.toSeconds()));
   }
 
   /** §7.2 DEFER / TRANSIENT / BREAKER_PARKED on a claimed row: park it for the retry topic. */
@@ -215,7 +228,11 @@ public final class ReviewRepository {
     if (reason.equals(FailureClass.SUPERSEDED)) {
       throw new IllegalArgumentException("SUPERSEDED is completed without a row (§7.1 step 0)");
     }
-    recordUnclaimed(key, firstReceivedAt, ReviewStatus.SKIPPED, reason);
+    PostgresCalls.parkingOnOutage(
+        () -> {
+          recordUnclaimed(key, firstReceivedAt, ReviewStatus.SKIPPED, reason);
+          return null;
+        });
   }
 
   /** §7.1 step 12a, immediately before the GitHub POST. */

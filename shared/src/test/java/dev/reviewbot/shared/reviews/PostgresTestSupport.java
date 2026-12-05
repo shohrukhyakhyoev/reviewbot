@@ -1,6 +1,7 @@
 package dev.reviewbot.shared.reviews;
 
 import java.nio.file.Path;
+import java.time.Duration;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ public abstract class PostgresTestSupport {
       new PostgreSQLContainer<>("postgres:16-alpine");
 
   protected static final JdbcTemplate JDBC;
+  protected static final Duration STALE_PROCESSING = Duration.ofMinutes(10);
 
   static {
     POSTGRES.start();

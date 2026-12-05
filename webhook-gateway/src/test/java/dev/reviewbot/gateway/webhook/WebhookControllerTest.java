@@ -38,7 +38,9 @@ class WebhookControllerTest {
           7,
           "0123456789abcdef0123456789abcdef01234567",
           false,
-          false);
+          false,
+          "octocat",
+          null);
 
   private final WebhookIntake intake = mock(WebhookIntake.class);
   private final WebhookEnqueuer enqueuer = mock(WebhookEnqueuer.class);

@@ -65,7 +65,9 @@ public final class GitHubClient implements AutoCloseable {
         GitHubJson.bool(node, "/merged"),
         GitHubJson.bool(node, "/draft"),
         GitHubJson.text(node, "/head/sha"),
-        GitHubJson.instant(node, "/updated_at"));
+        GitHubJson.instant(node, "/updated_at"),
+        GitHubJson.text(node, "/user/login"),
+        GitHubJson.textOrNull(node, "/author_association"));
   }
 
   /** The PR diff as GitHub sends it, marked where GitHub left changes out. */

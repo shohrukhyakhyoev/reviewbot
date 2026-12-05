@@ -93,3 +93,9 @@ entry in `docs/learning/ticket-notes.md`.
 | Acceptance criteria met as written (120 s budget) | — | E5-3 | 1 | — |
 | SRP (the repository adapter translates its own infrastructure errors) and DRY | solid | E5-3 | 1 | — |
 | Coherent limits (the output cap must fit the time budget) | — | E5-3 | 1 | — |
+| §17 row 6 crash recovery (a stale PROCESSING row reconciles itself, Appendix #4) | — | E5-4 | 1 | — |
+| §10.1 route by kind first (Postgres op failure is infra, not per-message) | circuit-breaker | E5-4 | 1 | — |
+| Explicit contracts (comments match the code) | — | E5-4 | 1 | — |
+| §3.3 rule 1 additive-only evolution (a new field is optional with a default) | kafka | E5-4 | 1 | — |
+| DRY (one source for each §12 config number) | spring-boot | E5-4 | 1 | — |
+| Acceptance criteria met as written (a keyless install costs no GitHub fetch beyond the permission call) | — | E5-4 | 1 | — |

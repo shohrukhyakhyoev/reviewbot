@@ -6,10 +6,8 @@ import org.redisson.client.RedisException;
 import org.redisson.client.codec.StringCodec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 
-import dev.reviewbot.shared.failure.Dependency;
-import dev.reviewbot.shared.failure.DependencyUnavailableException;
+import dev.reviewbot.shared.failure.PostgresCalls;
 import dev.reviewbot.shared.keys.RedisKeys;
 import dev.reviewbot.shared.reviews.ReviewKey;
 import dev.reviewbot.shared.reviews.ReviewRepository;
@@ -64,11 +62,7 @@ public class DedupService {
   }
 
   private boolean isReviewedInDatabase(ReviewKey key) {
-    try {
-      return reviews.isReviewed(key);
-    } catch (DataAccessException e) {
-      throw new DependencyUnavailableException(Dependency.POSTGRES, e);
-    }
+    return PostgresCalls.parkingOnOutage(() -> reviews.isReviewed(key));
   }
 
   private RBucket<String> marker(ReviewKey key) {

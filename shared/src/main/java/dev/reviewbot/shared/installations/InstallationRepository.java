@@ -3,17 +3,16 @@ package dev.reviewbot.shared.installations;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import dev.reviewbot.shared.crypto.EncryptedApiKey;
-import dev.reviewbot.shared.failure.Dependency;
 import dev.reviewbot.shared.failure.DependencyUnavailableException;
+import dev.reviewbot.shared.failure.PostgresCalls;
 
 /**
  * Read side of {@code installations} (§5.1). The key stays ciphertext here: it is decrypted only in
  * the adapter call path (E5-3), and is never put in a record, whose toString would print it. A
- * database failure leaves as {@link DependencyUnavailableException} (POSTGRES), so it parks.
+ * database outage leaves as {@link DependencyUnavailableException} (POSTGRES), so it parks.
  */
 public final class InstallationRepository {
 
@@ -74,10 +73,6 @@ public final class InstallationRepository {
   }
 
   private static <T> T read(Supplier<T> query) {
-    try {
-      return query.get();
-    } catch (DataAccessException e) {
-      throw new DependencyUnavailableException(Dependency.POSTGRES, e);
-    }
+    return PostgresCalls.parkingOnOutage(query);
   }
 }

@@ -34,7 +34,9 @@ class EnvelopeContractTest {
         "pr_number": 17,
         "head_sha": "abc123",
         "force": false,
-        "replay": false
+        "replay": false,
+        "author_login": "octocat",
+        "author_association": "CONTRIBUTOR"
       }
       """;
 
@@ -50,7 +52,9 @@ class EnvelopeContractTest {
         17,
         headSha,
         false,
-        false);
+        false,
+        "octocat",
+        null);
   }
 
   private static byte[] bytes(String json) {
@@ -86,6 +90,8 @@ class EnvelopeContractTest {
     assertThat(e.headSha()).isEqualTo("abc123");
     assertThat(e.force()).isFalse();
     assertThat(e.replay()).isFalse();
+    assertThat(e.authorLogin()).isEqualTo("octocat");
+    assertThat(e.authorAssociation()).isEqualTo("CONTRIBUTOR");
   }
 
   @Test
@@ -102,7 +108,9 @@ class EnvelopeContractTest {
             2,
             "sha",
             true,
-            true);
+            true,
+            "octocat",
+            null);
 
     assertThat(EnvelopeSerde.fromBytes(EnvelopeSerde.toBytes(original))).isEqualTo(original);
   }
@@ -124,7 +132,9 @@ class EnvelopeContractTest {
             "pr_number",
             "head_sha",
             "force",
-            "replay");
+            "replay",
+            "author_login",
+            "author_association");
     assertThat(node.get("occurred_at").isTextual()).isTrue();
     assertThat(node.get("occurred_at").asText()).isEqualTo("2026-07-05T10:00:00Z");
   }
@@ -219,6 +229,24 @@ class EnvelopeContractTest {
     assertThatThrownBy(() -> EnvelopeValidator.validate(envelope("REVIEW_REQUESTED", "")))
         .isInstanceOf(EnvelopeValidationException.class)
         .hasMessageContaining("head_sha missing");
+  }
+
+  @Test
+  void authorAssociationIsOptional() throws Exception {
+    assertThat(EnvelopeSerde.fromBytes(without("author_association")).authorAssociation()).isNull();
+  }
+
+  // §3.3 rule 1: added after §3.1, so an older gateway's event and a replayed DLQ entry lack it.
+  @Test
+  void anEnvelopeFromBeforeTheAuthorFieldsIsStillValid() throws Exception {
+    ObjectNode node = (ObjectNode) JSON.readTree(VALID);
+    node.remove("author_login");
+    node.remove("author_association");
+
+    ReviewRequestedEnvelope envelope = EnvelopeSerde.fromBytes(JSON.writeValueAsBytes(node));
+
+    assertThat(envelope.authorLogin()).isNull();
+    assertThat(envelope.authorAssociation()).isNull();
   }
 
   @Test

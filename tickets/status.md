@@ -46,7 +46,7 @@ State and Actual h through `/ticket` (→ `wip`) and `/close` (→ `done`).
 | E5-1 | GitHub client foundation | M | Delegate | — | done | core | 1.5 | 3 | E1-2, E1-5 |
 | E5-2 | Redis pipeline services: dedup + lock | M | Pair     | all | done | core | 7 | 6 | E1-1, E1-5, E5-0 |
 | E5-3 | BYOK key crypto + Anthropic adapter | L | Pair     | — | done | core | 5 | 4 | E1-4, E1-2, E1-5, E5-0 |
-| E5-4 | Pipeline steps 1–4: gates + live fetch | M | Pair     | — | todo | core | 3.5 | — | E5-0, E5-1, E5-2 |
+| E5-4 | Pipeline steps 1–4: gates + live fetch | M | Pair     | — | done | core | 3.5 | 4 | E5-0, E5-1, E5-2 |
 | E5-5 | Pipeline steps 5–6: lock + claim | M | Own      | all | todo | core | 7 | — | E5-4 |
 | E5-6 | Pipeline steps 7–11: config, diff, size guard, generate, filter | M | Pair     | — | todo | core | 3.5 | — | E5-5, E5-3, E5-1 |
 | E5-7 | Step 12: body render, HMAC marker, blind post | M | Own      | **/marker/**, **/post/** | todo | core | 5.5 | — | E5-6 |
