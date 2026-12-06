@@ -48,6 +48,10 @@ public final class ReviewRepository {
     if (request.force()) {
       throw new UnsupportedOperationException("/rereview force claims are v1.5");
     }
+    return PostgresCalls.parkingOnOutage(() -> findAndClaim(request));
+  }
+
+  private ClaimResult findAndClaim(ClaimRequest request) {
     Optional<ReviewRow> existing = find(request.key());
     return existing.isPresent() ? claimExisting(existing.get(), request) : insertFresh(request);
   }
@@ -93,10 +97,10 @@ public final class ReviewRepository {
     if (updated == 0) {
       return new ClaimResult.RaceLost();
     }
-    if (attempts > MAX_ERROR_ATTEMPTS_AT_CLAIM) {
-      return new ClaimResult.ExhaustedPoison();
-    }
-    return new ClaimResult.Claimed(row.id(), attempts, row.postAttemptedAt());
+    ClaimResult.Claimed claimed =
+        new ClaimResult.Claimed(
+            row.id(), attempts, row.deferAttempts(), row.firstDeferredAt(), row.postAttemptedAt());
+    return attempts > MAX_ERROR_ATTEMPTS_AT_CLAIM ? new ClaimResult.ExhaustedPoison(claimed) : claimed;
   }
 
   /**
@@ -118,7 +122,7 @@ public final class ReviewRepository {
     if (updated == 0) {
       return new ClaimResult.RaceLost();
     }
-    return new ClaimResult.Claimed(row.id(), 1, row.postAttemptedAt());
+    return new ClaimResult.Claimed(row.id(), 1, 0, null, row.postAttemptedAt());
   }
 
   private ClaimResult insertFresh(ClaimRequest request) {
@@ -141,7 +145,7 @@ public final class ReviewRepository {
               key.round(),
               ReviewStatus.PROCESSING.name(),
               timestamp(request.firstReceivedAt()));
-      return new ClaimResult.Claimed(id, 1, null);
+      return new ClaimResult.Claimed(id, 1, 0, null, null);
     } catch (DuplicateKeyException e) {
       // Another claimer inserted between our find() and this INSERT; its row is live, not stale.
       return new ClaimResult.RaceLost();
