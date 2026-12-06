@@ -30,3 +30,4 @@ When an ADR is required: see `docs/learning/ticket-notes.md` (ADR column). `/clo
 | [0012](0012-caffeine-for-the-author-permission-cache.md) | Build the author-permission cache on Caffeine, not a hand-rolled map | E5-4 | accepted |
 | [0013](0013-gateway-carries-the-pr-author.md) | The gateway carries the PR author in the envelope, so step 2.5 needs no extra GitHub call | E5-4 | accepted |
 | [0014](0014-rate-count-ignores-stale-claims.md) | The step-2 rate count ignores claims untouched for the stale-PROCESSING window | E5-4 | accepted |
+| [0015](0015-one-release-point-for-the-pr-lock.md) | Release the PR lock in one place, a `finally` that runs after the §7.2 actions | E5-5 | accepted |

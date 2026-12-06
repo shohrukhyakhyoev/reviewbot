@@ -41,6 +41,9 @@ class ReviewRepositoryReclaimTest extends PostgresTestSupport {
     assertClaimed(result, 2);
     assertRow(ReviewStatus.PROCESSING, 2, 3);
     assertThat(repository.find(KEY).orElseThrow().firstDeferredAt()).isEqualTo(DEFERRED);
+    ClaimResult.Claimed claimed = (ClaimResult.Claimed) result;
+    assertThat(claimed.deferAttempts()).isEqualTo(3);
+    assertThat(claimed.firstDeferredAt()).isEqualTo(DEFERRED);
   }
 
   @Test
@@ -58,7 +61,11 @@ class ReviewRepositoryReclaimTest extends PostgresTestSupport {
   void staleProcessingPastTheBudgetIsExhaustedPoison() {
     seed(ReviewStatus.PROCESSING, 5, 0, null, null, null);
 
-    assertThat(claim(false)).isInstanceOf(ClaimResult.ExhaustedPoison.class);
+    assertThat(claim(false))
+        .isInstanceOfSatisfying(
+            ClaimResult.ExhaustedPoison.class,
+            poison -> assertThat(poison.row().errorAttempts()).isEqualTo(6));
+    assertRow(ReviewStatus.PROCESSING, 6, 0);
   }
 
   /** v1 pins the §5.1 side of the conflict: no POSTING → PROCESSING until the v2 fence. */

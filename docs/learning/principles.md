@@ -99,3 +99,10 @@ entry in `docs/learning/ticket-notes.md`.
 | §3.3 rule 1 additive-only evolution (a new field is optional with a default) | kafka | E5-4 | 1 | — |
 | DRY (one source for each §12 config number) | spring-boot | E5-4 | 1 | — |
 | Acceptance criteria met as written (a keyless install costs no GitHub fetch beyond the permission call) | — | E5-4 | 1 | — |
+| I2 per-PR mutual exclusion (§7.2 unlock is the handler's last action) | redis | E5-5 | 1 | — |
+| Explicit contracts (the result says whether this attempt owns the row) | — | E5-5 | 1 | — |
+| Single source of truth (the row's counters win after the claim) | — | E5-5 | 1 | — |
+| §7.2 C-6 TERMINAL on a claimed row ends FAILED (the row matches its DLQ entry) | — | E5-5 | 1 | — |
+| A test must fail when the property breaks (AC: release under an injected exception at each point after acquisition) | — | E5-5 | 1 | — |
+| Explicit contracts (an Outcome says whether its §7.2 actions already ran) | — | E5-5 | 1 | — |
+| Nothing lost on failure paths (§7.2 TERMINAL produces to the DLQ before the row goes FAILED, C-6) | observability | E5-5 | 1 | — |

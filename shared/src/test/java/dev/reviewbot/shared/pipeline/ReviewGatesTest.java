@@ -79,7 +79,9 @@ class ReviewGatesTest {
           "CONTRIBUTOR");
   private static final AttemptContext CTX =
       new AttemptContext(
-          FIRST_RECEIVED, new RepoConfig(null, RepoConfig.DEFAULTS.minSeverity(), ReviewAuthors.CONTRIBUTORS));
+          FIRST_RECEIVED,
+          RetryCounters.NONE,
+          new RepoConfig(null, RepoConfig.DEFAULTS.minSeverity(), ReviewAuthors.CONTRIBUTORS));
 
   @Mock private DedupService dedup;
   @Mock private ReviewRepository reviews;
@@ -211,7 +213,9 @@ class ReviewGatesTest {
   void theAuthorCheckGetsTheRepoPolicyFromTheContext() {
     AttemptContext allAuthors =
         new AttemptContext(
-            FIRST_RECEIVED, new RepoConfig(null, RepoConfig.DEFAULTS.minSeverity(), ReviewAuthors.ALL));
+            FIRST_RECEIVED,
+            RetryCounters.NONE,
+            new RepoConfig(null, RepoConfig.DEFAULTS.minSeverity(), ReviewAuthors.ALL));
 
     gates.pass(EVENT, allAuthors);
 
