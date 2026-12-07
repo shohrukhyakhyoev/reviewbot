@@ -69,6 +69,8 @@ Edit the tables, but keep their shape (slugs in backticks, `;`-separated lists, 
 | `backpressure` | Backpressure: bounded in-flight work, pause/resume, sizing to downstream budgets | Async › Message/Event architecture | System design |
 | `execute-around` | Execute-around: acquire, run inside, release on every exit (one `finally`, one door) | Java › Core idioms | Code design |
 | `check-then-act` | Check-then-act races (TOCTOU, ABA): a value checked, then used after it may have moved | Java › Concurrency & Multithreading | Concurrency |
+| `one-owner-per-side-effect` | One owner per side effect: decide anywhere, execute in one place; illegal states unrepresentable | Design Patterns › Architecture | Code design |
+| `fail-fast` | Fail fast: reject a doomed request before the expensive call; one error boundary decides the outcome | Microservices › Resilience | System design |
 | `webhook-vs-websocket-webjob` | WebHook vs WebSocket vs WebJob | Async › WebHook vs WebSocket vs WebJob | System design |
 | `circuit-breaker` | Circuit breaker pattern (states, half-open, what must not trip it) | Microservices › Circuit Breakers | System design |
 | `authn-vs-authz` | Authentication vs Authorization | Auth | Security |
