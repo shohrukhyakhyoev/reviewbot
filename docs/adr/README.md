@@ -31,3 +31,6 @@ When an ADR is required: see `docs/learning/ticket-notes.md` (ADR column). `/clo
 | [0013](0013-gateway-carries-the-pr-author.md) | The gateway carries the PR author in the envelope, so step 2.5 needs no extra GitHub call | E5-4 | accepted |
 | [0014](0014-rate-count-ignores-stale-claims.md) | The step-2 rate count ignores claims untouched for the stale-PROCESSING window | E5-4 | accepted |
 | [0015](0015-one-release-point-for-the-pr-lock.md) | Release the PR lock in one place, a `finally` that runs after the §7.2 actions | E5-5 | accepted |
+| [0016](0016-read-the-diff-by-commit-sha.md) | Read the review's diff by commit SHA (compare base...head), never by PR number | E5-6 | accepted |
+| [0017](0017-size-guard-decorates-the-generator-port.md) | Put the size guard in a decorator on the `ReviewGenerator` port, composed by the factory | E5-6 | accepted |
+| [0018](0018-review-a-partial-diff-and-say-so.md) | Review a partial diff, and tell the model and the user what was left out | E5-6 | accepted |

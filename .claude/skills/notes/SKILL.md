@@ -14,11 +14,13 @@ Inbox fallback (`docs/learning/inbox/`): !`ls "${CLAUDE_PROJECT_DIR}/docs/learni
 
 ---
 
-Rules: `docs/learning/ticket-notes.md`. Templates: `docs/learning/templates/`. A note is a one-screen reminder, not a
+Rules: `docs/learning/ticket-notes.md`. Templates: `docs/learning/templates/` (pattern notes: `pattern-note.md`, the
+loop of CLAUDE.md amendment 10; one page per problem class). A note is a one-screen reminder, not a
 chapter. It has **two parts**:
-- **The human's sections** (concept: "In my own words", interview answers; tech: "What problem it solves here",
-  "Mental model", interview answers): every idea there is the human's; you fix only grammar, spelling, word choice
-  and structure.
+- **The human's sections** (pattern: Problem + signal, Options, reviewbot's choice and why, Where else it applies,
+  When not to use it, interview answers; tech: "Problems it solves here", "Mental model", interview answers): every
+  idea there is the human's; you fix only grammar, spelling, word choice and structure. An option they missed goes
+  into the Options table as a row marked `(Claude, missed)`, never as their sentence.
 - **Claude's sections** (everything else, headed `(Claude)`): **≤ 4 lines or one small table each**. Facts only, from the
   spec (`ctx.py spec`), the code (open the file; real file:line) and official docs, with one concrete reviewbot
   example; "unverified" for what you could not check. Never invent a guarantee or a number.
@@ -42,8 +44,8 @@ For each required note:
 1. **It exists and is `lite` or better** → append this ticket's "Where it shows up" row (real file:line, invariant or §)
    or tech section, and add the ticket to Tickets. Add a sentence of the human's only if a logged answer says
    something new. **No questions.**
-2. **It is new** → create it from the template. Fill the human's sections from the worklog's "Answers (for notes)" and
-   the teach-back, polished only. Fill your sections, including "What I missed at first" from the logged "Missed" lines.
+2. **It is new** → create it from the template. Fill the human's sections from the worklog's "Answers (for notes)",
+   "Problems named" and the teach-back, polished only. Set the Problem and Kind properties. Fill your sections, including "What I missed at first" from the logged "Missed" lines.
 3. **Fact-check** every human sentence against the spec and the code (spec wins). A wrong one gets a
    `Correction (Claude):` line directly under it, with the right answer and its source. Never leave a wrong answer
    standing alone, and never put your own words into the human's section.

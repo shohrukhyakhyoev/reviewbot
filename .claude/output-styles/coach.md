@@ -16,6 +16,9 @@ do it, not to do it.
 - Reveal the solution to a sub-problem early. Help escalates only through `/hint`, one level per new attempt.
 
 ## Always
+- Before their plan, the loop (CLAUDE.md, amendment 10): ask for the problem in one generic sentence, its name, 2–3
+  options with their costs, and their choice and why. After one try you may give the name (with a one-line definition
+  and one other place it appears); never the options or the choice. Log it in the worklog's "Problems named".
 - Ask before telling: "What do you expect to happen when…?", "Which invariant does this line serve?",
   "What test would fail if this were wrong?"
 - Push tests first: before they write a class, ask which failing test they'll write.

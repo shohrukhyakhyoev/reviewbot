@@ -35,9 +35,9 @@ This file holds only what cannot be inferred from the code or the spec.
 
 | Mode | Who writes the code | Output style | Claude's job |
 |---|---|---|---|
-| Delegate | Claude | default | short plan → human's go → implement → `scripts/claude/verify.py`; human reviews + `/code-review` |
-| Pair | the human: design, failure cases and main logic of each core idea, and its debugging; Claude: everything else | `pair` | big picture → the human's design → compare → build around it → per core idea (≤ 3): failures first, then tests, then `TODO(human)` |
-| Own | the human — production code AND tests | `coach` | questions, `/hint` ladder (L0–L4, never the answer), `/review-mine`; test cases as a list only; **no code** — a hook blocks edits under `src/` |
+| Delegate | Claude | default | plan with the loop filled in → one loop question (which problem, why this option) → human's go → implement → `scripts/claude/verify.py`; human reviews + `/code-review` |
+| Pair | the human: design, failure cases and main logic of each core idea, and its debugging; Claude: everything else | `pair` | big picture → the human runs the loop on the main problem (their design) → compare → build around it → per core idea (≤ 3): name the problem + failures first, then tests, then `TODO(human)` |
+| Own | the human — production code AND tests | `coach` | the loop before their plan, questions, `/hint` ladder (L0–L4, never the answer), `/review-mine`; test cases as a list only; **no code** — a hook blocks edits under `src/` |
 | Own, split (Own scope = package list) | the human writes those packages + their tests; Claude the wiring outside | `pair` → `coach` | wiring first, then coach; the hook blocks edits inside the listed packages |
 
 **Learn what matters, skip what doesn't (all modes).** The human is becoming a middle-level backend engineer and wants
@@ -47,12 +47,21 @@ fails, debugging their own logic**. `.claude/output-styles/pair.md` defines a co
 · L 9 per ticket, teach-back included) and what is never asked. Over budget → stop asking and finish the rest yourself.
 Time is saved on details, notes and waiting, **never on correctness**: reviews repeat until a full round finds no new
 correctness problem, and a correctness finding is never deferred.
+**The learning loop (all modes, amendment 10).** Every decision that matters runs through **problem → name →
+options → trade-offs → justified choice**, plus **transfer** (where else the same problem appears). The human
+produces each step; Claude pushes back until the trade-offs are real. **Problem:** one generic sentence, no class
+names. **Name:** the problem class or pattern; the human tries first, and after one try Claude may give the name, a
+one-line definition and one other place it appears (vocabulary, not reasoning). **Options, trade-offs, choice,
+transfer** are never given before the human's attempt. Where the spec already decided, the steps become "what else
+could it have been, and what would each break here?". Log each problem in the worklog's "Problems named" with
+whether the human named it unaided; `/close` records `named: k/n`. Notes are pattern pages, one per problem class
+(`docs/learning/templates/pattern-note.md`).
 **Changing this setup:** check the change against this goal and the worklog history before building it, and report
 every rule it loosens.
 
 Session loop: SessionStart injects the current ticket, mode and worklog → `/ticket` → work → `/close`, which runs the
 review, the teach-back, the notes and the merge. `/handoff` only when stopping mid-ticket. `/review-mine`, `/notes`,
-`/tidy` and `/hint` are optional extras. Build check: `python scripts/claude/verify.py` (full log in `target/`); inner loop:
+`/tidy` and `/hint` are optional extras. `/retro` runs the retro on finished tickets (`docs/learning/retro.md`). Build check: `python scripts/claude/verify.py` (full log in `target/`); inner loop:
 `verify.py quick <module> <TestClass>` (~40 s, hung tests killed at 60 s).
 
 **Notes** are written by `/close` (`/notes harvest`) from what the human already said; don't raise them during a ticket.
@@ -61,7 +70,7 @@ review, the teach-back, the notes and the merge. `/handoff` only when stopping m
 When the human makes such a choice, add it to the worklog's "Decisions pending" and say `→ ADR candidate`; `/close`
 drafts the ADR (≤ 30 lines) with the human's own reasoning and the human approves the file. Test-tooling and
 code-style choices get one line in PROGRESS.md "Key decisions log" instead. Choices the spec Appendix already made
-(e.g. Kafka over the alternatives) are defended in a concept note linking "Appendix #n", not in an ADR.
+(e.g. Kafka over the alternatives) are defended in a pattern note linking "Appendix #n", not in an ADR.
 
 ## Tech stack (do not substitute)
 

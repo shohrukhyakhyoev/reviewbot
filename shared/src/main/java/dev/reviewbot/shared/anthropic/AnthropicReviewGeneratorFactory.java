@@ -6,35 +6,43 @@ import dev.reviewbot.shared.installations.InstallationRepository;
 import dev.reviewbot.shared.provider.CallDecorator;
 import dev.reviewbot.shared.review.ModelRef;
 import dev.reviewbot.shared.review.ReviewGenerator;
+import dev.reviewbot.shared.review.ReviewGeneratorFactory;
+import dev.reviewbot.shared.review.SizeGuardedReviewGenerator;
+import dev.reviewbot.shared.review.TokenBudget;
 
-/** Resolves the generator and the model for one installation and repo (§14.2). */
-public final class AnthropicReviewGeneratorFactory {
+/** The v1 factory (§14.2); every generator it hands out is size-guarded (step 9). */
+public final class AnthropicReviewGeneratorFactory implements ReviewGeneratorFactory {
 
   private final InstallationRepository installations;
   private final KeyCryptoService crypto;
   private final ReviewPromptBuilder prompts;
   private final AnthropicMessagesClient client;
   private final CallDecorator decorator;
+  private final TokenBudget budget;
 
   public AnthropicReviewGeneratorFactory(
       InstallationRepository installations,
       KeyCryptoService crypto,
       ReviewPromptBuilder prompts,
       AnthropicMessagesClient client,
-      CallDecorator decorator) {
+      CallDecorator decorator,
+      TokenBudget budget) {
     this.installations = installations;
     this.crypto = crypto;
     this.prompts = prompts;
     this.client = client;
     this.decorator = decorator;
+    this.budget = budget;
   }
 
+  @Override
   public ReviewGenerator generatorFor(long installationId) {
-    return new AnthropicReviewGenerator(
-        installationId, installations, crypto, prompts, client, decorator);
+    return new SizeGuardedReviewGenerator(
+        new AnthropicReviewGenerator(installationId, installations, crypto, prompts, client, decorator),
+        budget);
   }
 
-  /** {@code repoOverride} is null or blank when the repo config names no model. */
+  @Override
   public ModelRef modelFor(long installationId, String repoOverride) {
     if (repoOverride != null && !repoOverride.isBlank()) {
       return new ModelRef(repoOverride);

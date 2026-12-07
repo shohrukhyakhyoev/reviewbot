@@ -47,7 +47,7 @@ class LockedReviewTest {
   private static final GateResult.Proceed PROCEED =
       new GateResult.Proceed(
           LIVE_KEY,
-          new PullRequest("open", false, false, "def456", FIRST_RECEIVED, "alice", "CONTRIBUTOR"));
+          new PullRequest("open", false, false, "def456", "base000", FIRST_RECEIVED, "alice", "CONTRIBUTOR"));
   private static final ReviewRequestedEnvelope EVENT =
       new ReviewRequestedEnvelope(
           1,

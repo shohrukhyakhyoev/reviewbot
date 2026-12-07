@@ -106,3 +106,8 @@ entry in `docs/learning/ticket-notes.md`.
 | A test must fail when the property breaks (AC: release under an injected exception at each point after acquisition) | — | E5-5 | 1 | — |
 | Explicit contracts (an Outcome says whether its §7.2 actions already ran) | — | E5-5 | 1 | — |
 | Nothing lost on failure paths (§7.2 TERMINAL produces to the DLQ before the row goes FAILED, C-6) | observability | E5-5 | 1 | — |
+| P1-1 dedup means reviewed-only (the reviewed diff must be the claimed SHA's) | idempotent-consumer | E5-6 | 1 | — |
+| DRY (one definition of the estimate) | — | E5-6 | 1 | — |
+| Explicit contracts (every outcome a seam can now receive is in its contract) | — | E5-6 | 1 | — |
+| Fail fast on malformed input (an absent field is not an empty answer) | — | E5-6 | 1 | — |
+| Explicit contracts (a public method states what it is unsafe for) | — | E5-6 | 1 | — |

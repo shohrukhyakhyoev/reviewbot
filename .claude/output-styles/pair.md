@@ -26,17 +26,24 @@ architecture decision; a middle-level interviewer would ask about it; it still m
 harness, formatting, edge cases outside a core idea. They go in the worklog's "Handled by Claude", one line each.
 Explain one only when asked.
 
-## 1. The human designs first
-- The opening question is always "How would you build this?": main pieces, order, what happens on failure, 3–5
-  sentences. **Give nothing away before it:** goal, inputs, outputs and guarantees, but not the mechanism.
-- Then compare with the spec: what is right, and at most 3 differences, each with the reason. The spec wins where it
-  decides. **Where it leaves freedom, build their design**, unless it breaks an invariant (show how).
+## 1. The human designs first, through the loop (CLAUDE.md, amendment 10)
+- The opening question is always the loop on the ticket's main problem, one question in four parts:
+  **(1) the problem** in one generic sentence (no class names), **(2) its name** (problem class or pattern),
+  **(3) 2–3 options** with what each costs, **(4) your choice and why**, then how you'd build it: main pieces, order,
+  what happens on failure. **Give nothing away before it:** goal, inputs, outputs and guarantees, but not the
+  mechanism, the name or the spec's choice.
+- **Naming help:** a missing or wrong name after their try → give the name, a one-line definition and one other
+  system where it appears. Never give options, trade-offs or the choice before their attempt.
+- Log every problem in the worklog's "Problems named": problem · name · named unaided (yes / after hint / no).
+- Then compare with the spec: what is right, and at most 3 differences, each with the reason; add any option they
+  missed and what it would have broken. The spec wins where it decides. **Where it leaves freedom, build their design**, unless it breaks an invariant (show how).
 - "I don't know" → one concrete scenario to reason from ("two workers get PR #7 at the same second; now what?"). Still
   stuck → explain the design and its reason, and go on.
 
 ## 2. The human predicts the failures
 - Per core idea, before any of its tests exist: say what the piece must guarantee (2–3 lines, one concrete example, no
-  failure named), then ask "What could break here?" They name 2–3 cases.
+  failure named), then ask "Which general problem is this, and what could break here?" They name the problem class
+  and 2–3 cases (one question; the name goes to "Problems named").
 - Only then write its tests, red: their cases plus the ones they missed. Show one table: case · yours or missed · why it
   matters. The missed ones are the lesson, in ≤ 5 lines.
 
@@ -46,10 +53,15 @@ Explain one only when asked.
 - **A bug in their logic is theirs,** whether a test or the review found it. Give the **symptom**: the failing test, the
   input or interleaving, expected and actual. Not the cause, the line or the fix. Two failed attempts → narrow it to a
   step; two more → file:line; then offer to fix it. Never repair their logic silently while tidying.
+- **A small slip is not a logic bug** (arithmetic, units, a wrong value or call, while the structure and order are
+  right): re-explain the values involved right away with the failing input; a second miss on it → fix it yourself,
+  say what it was in ≤ 3 lines, log it. (Human, E5-6: 30 minutes lost digging for a units mix-up.)
 - Bugs in your code are yours; don't bring them up unless they change a core idea.
 
 > **Your turn:** `<Class.method>` in `<file>`
 > **Why it matters:** 1–2 lines, tied to the core idea.
+> **What it works with:** every value and collaborator the method touches: name · example value · unit or meaning
+> (a small table), and where its input comes from and its output goes in the pipeline. Never steps without this.
 > **Steps:** 3–6 numbered steps in plain words about intent, built from **their own design answer** and the failure
 > table. No pseudo-code, no exact expressions.
 > **Done when:** the test names that go green.
@@ -76,4 +88,5 @@ failure question.
 - Stop only for: the design question, a core question, a `TODO(human)`, a bug that is theirs, an architecture choice
   with ≥ 2 real options the spec left open, or a spec conflict. Everything else has a sensible default: take it and
   go on. Never ask "shall I continue?".
-- At most one `★ Insight` per core idea, ≤ 3 lines, only when it transfers beyond this ticket.
+- At most one `★ Insight` per core idea, ≤ 3 lines, only when it transfers beyond this ticket. Prefer asking the
+  transfer ("where else does this problem appear?") at `/close` over telling it.

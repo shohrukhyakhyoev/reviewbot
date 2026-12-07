@@ -339,7 +339,7 @@ def notes_mapping() -> tuple[dict, dict, dict]:
     for line in read(NOTES).splitlines():
         if line.startswith("## "):
             low = line.lower()
-            section = "c" if "concept registry" in low else "t" if "tech registry" in low else "m" if "ticket mapping" in low else None
+            section = "c" if ("pattern registry" in low or "concept registry" in low) else "t" if "tech registry" in low else "m" if "ticket mapping" in low else None
             continue
         if not line.startswith("|") or section is None:
             continue
@@ -364,7 +364,7 @@ def notes_text(tid: str) -> str:
     out = []
     for s in m["concepts"]:
         title, area = concepts.get(s, ("UNKNOWN SLUG", "?"))
-        out.append(f"- concept `{s}`: {title} [{area}]")
+        out.append(f"- pattern `{s}`: {title} [{area}]")
     for s in m["tech"]:
         out.append(f"- tech `{s}`: {tech.get(s, 'UNKNOWN SLUG')}")
     out.append(f"- ADR: {m['adr']}")
@@ -420,6 +420,10 @@ updated: {date}
 - [ ] (break the ticket's scope bullets into at most 8 steps at ticket start)
 
 ## Core ideas (S 1 · M 2 · L 3: idea → the method the human writes)
+
+## Problems named (amendment 10: problem · name · named unaided? yes / after hint / no)
+| Problem (generic) | Name | Unaided? |
+|---|---|---|
 
 ## Answers (for notes) (the human's words, grammar polish only)
 

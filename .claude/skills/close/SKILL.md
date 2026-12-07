@@ -25,12 +25,17 @@ the board until step 6. If a step really blocks, say what is missing and leave t
    - **Q1, the flow:** one concrete event walked through this ticket's part of the pipeline: what happens at each step,
      what is written, what outcome it ends in. This covers where it sits, why and how.
    - **The rest:** at least one per core idea (a failure or interleaving to predict), at least one on what the logged
-     "Missed" lines show, and one trade-off tied to a choice made in this ticket ("here, why X and not Y, what does Y
-     break?"). No detail recall (names, signatures, config values), no yes/no, no hint in the question.
+     "Missed" lines show, and one **trade-off + transfer** tied to a choice made in this ticket ("here, why X and not Y,
+     what does Y break? The same problem in <another system, e.g. a payment webhook or a chat service>: does X still
+     win?"). No detail recall (names, signatures, config values), no yes/no, no hint in the question.
 
    Grade pass / partial / wrong in one sentence. Partial or wrong → explain the gap in ≤ 5 lines, then one sentence
    back from the human closes it. Record it honestly: `pass (5/5)`, `pass (4/5; Q3 explained and restated)`. Only
    a declined answer blocks. Log the answers in the worklog's "Answers (for notes)".
+   - **Then one recall question** (amendment 9) from `docs/learning/design-defense.md`: the oldest row due at this
+     close, never one about this ticket. Same style and grading; update the row (Last asked, Result, Next due by the
+     spacing rule there). Add ≤ 2 rows for this ticket's interview-worthy decisions. Last ticket of an epic → offer
+     the epic-end defense session (the human picks when). Not part of the teach-back count; it never blocks.
 4. **Findings:** step 5 of `/review-mine`. Full reviews repeat until one finds no new correctness problem; there is no
    round limit on correctness. At the **final** fingerprint a review must be recorded and the gate must say
    `REVIEW GATE: clear`. Never edit a finding's status yourself; only `ctx.py record-review`, `skip-nit` and `defer` do.
@@ -41,7 +46,8 @@ the board until step 6. If a step really blocks, say what is missing and leave t
 6. **Write** (don't show it first; the report in step 7 summarizes it):
    - `PROGRESS.md` › Completed (newest first), the template there, **≤ 10 lines**: what it does, not a diary. Include
      `- Hours: est <Est h> / actual <sum of worklog sessions; ask for one number if there is none>` and
-     `- Learning: [x] concept:<slug> (<link>) · [x] tech:<slug> · [x] adr:<NNNN or n/a> · teach-back: pass (<k>/<N>)`.
+     `- Learning: [x] concept:<slug> (<link>) · [x] tech:<slug> · [x] adr:<NNNN or n/a> · teach-back: pass (<k>/<N>) · recall: <ID> <solid|ok|weak> · named: <unaided>/<problems>` (from the worklog's
+     "Problems named").
      Update **Current state** (last, next from `python scripts/claude/ctx.py next`, build status). **Key decisions log:**
      only what would make a future ticket wrong if forgotten, ≤ 2 lines each. **Deferred / noticed:** one line per
      item, only if a future ticket must act on it.

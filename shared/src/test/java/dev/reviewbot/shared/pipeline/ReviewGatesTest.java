@@ -177,7 +177,7 @@ class ReviewGatesTest {
   void anEventWithoutTheAuthorChecksTheLivePrsAuthorWithOneFetch() {
     when(github.getPullRequest(PR))
         .thenReturn(
-            new PullRequest("open", false, false, EVENT_SHA, FIRST_RECEIVED, "bob", "MEMBER"));
+            new PullRequest("open", false, false, EVENT_SHA, "base000", FIRST_RECEIVED, "bob", "MEMBER"));
 
     GateResult result = gates.pass(OLDER_SHAPE, CTX);
 
@@ -263,9 +263,9 @@ class ReviewGatesTest {
 
   static Stream<PullRequest> closedPrs() {
     return Stream.of(
-        new PullRequest("closed", false, false, EVENT_SHA, FIRST_RECEIVED, "alice", "CONTRIBUTOR"),
-        new PullRequest("closed", true, false, EVENT_SHA, FIRST_RECEIVED, "alice", "CONTRIBUTOR"),
-        new PullRequest("closed", false, false, LIVE_SHA, FIRST_RECEIVED, "alice", "CONTRIBUTOR"));
+        new PullRequest("closed", false, false, EVENT_SHA, "base000", FIRST_RECEIVED, "alice", "CONTRIBUTOR"),
+        new PullRequest("closed", true, false, EVENT_SHA, "base000", FIRST_RECEIVED, "alice", "CONTRIBUTOR"),
+        new PullRequest("closed", false, false, LIVE_SHA, "base000", FIRST_RECEIVED, "alice", "CONTRIBUTOR"));
   }
 
   @Test
@@ -391,7 +391,7 @@ class ReviewGatesTest {
 
   private void failClosedSkipRow() {
     when(github.getPullRequest(PR))
-        .thenReturn(new PullRequest("closed", false, false, EVENT_SHA, FIRST_RECEIVED, "alice", "CONTRIBUTOR"));
+        .thenReturn(new PullRequest("closed", false, false, EVENT_SHA, "base000", FIRST_RECEIVED, "alice", "CONTRIBUTOR"));
     doThrow(outage(Dependency.POSTGRES)).when(reviews).skip(any(), any(), any());
   }
 
@@ -410,6 +410,6 @@ class ReviewGatesTest {
   }
 
   private static PullRequest openPr(String headSha) {
-    return new PullRequest("open", false, false, headSha, FIRST_RECEIVED, "alice", "CONTRIBUTOR");
+    return new PullRequest("open", false, false, headSha, "base000", FIRST_RECEIVED, "alice", "CONTRIBUTOR");
   }
 }
