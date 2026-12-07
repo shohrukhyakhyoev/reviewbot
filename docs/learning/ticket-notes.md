@@ -5,16 +5,16 @@ Edit the tables, but keep their shape (slugs in backticks, `;`-separated lists, 
 
 ## Rules (which note, when)
 
-- **Concept note** (Notion › Concepts, one per roadmap concept; broad concepts split as "Area › Sub"):
-  required when the ticket's code *implements or relies on* the concept. First ticket creates it;
+- **Pattern note** (Notion › Patterns, formerly Concepts; one per **problem class**, template `pattern-note.md`,
+  amendment 10): required when the ticket's code *implements or relies on* the pattern. First ticket creates it;
   every later listed ticket appends one "Where it shows up" line (ticket, file:line, invariant).
 - **Tech page** (Notion › Tech, one per technology): required on the first ticket that calls the
   technology's API directly; later listed tickets append a section for the *new* feature they use.
 - **ADR** (`docs/adr/NNNN-*.md`): only when you chose between ≥2 viable options the spec/backlog did
   not dictate. `if: …` = required only if that choice actually came up. If the choice
   is already in the spec Appendix, don't write an ADR; link "Appendix #n" from the concept note.
-- **Tech page or concept note?** Would the note still be true after swapping the technology?
-  Yes → concept. No → tech page. Product-named roadmap items (Redis, Kafka, PostgreSQL, Docker,
+- **Tech page or pattern note?** Would the note still be true after swapping the technology?
+  Yes → pattern. No → tech page. Product-named roadmap items (Redis, Kafka, PostgreSQL, Docker,
   GitHub Actions, Resilience4j) are ticked off via their tech page.
 - **Status that passes the gate:** `lite` (December minimum: the human's own-words sections + "where it shows up"
   + one interview question, **and no section left as a template prompt**: Claude's sections are filled too) or
@@ -29,46 +29,57 @@ Edit the tables, but keep their shape (slugs in backticks, `;`-separated lists, 
   human at most one extra question per ticket. Depth comes later, on request (`/notes write <slug>`).
 - **ADR:** drafted by Claude in ≤ 30 lines; Decision and Learning point are the human's reasoning; the human approves
   the file write.
+- **Registry rows added mid-project (2026-12-06, amendment 9):** the reliability-pattern notes (`idempotent-consumer`,
+  `outbox-vs-produce-first`, `retry-dlq-topology`, `distributed-lock-fencing`, `backpressure`, `execute-around`). The
+  first mapped ticket creates the note; Claude also backfills "Where it shows up" lines for the closed tickets that
+  already built the pattern (from their ADRs and worklogs), labelled `(Claude, backfill)`.
 - **Review-driven candidates:** `docs/learning/principles.md` tallies the principles java-mentor cites. One cited
   in reviews of ≥ 2 tickets becomes a candidate: append to its registry slug's note, or add a new registry row here.
 
-## Concept registry
+## Pattern registry
 
-| Slug | Title | Roadmap area |
-|---|---|---|
-| `concurrency-semaphore` | Concurrency › Semaphore & permit conservation | Java › Concurrency & Multithreading |
-| `concurrency-monitors-locks` | Concurrency › synchronized vs ReentrantLock | Java › Concurrency & Multithreading |
-| `concurrency-chm-compute` | Concurrency › ConcurrentHashMap.compute & the lost-wakeup race | Java › Concurrency & Multithreading |
-| `concurrency-jmm-volatile` | Concurrency › Java Memory Model: volatile & happens-before | Java › Concurrency & Multithreading |
-| `concurrency-thread-confinement` | Concurrency › Thread confinement (single-owner objects) | Java › Concurrency & Multithreading |
-| `jvm-virtual-threads` | JVM › Virtual threads, carriers & pinning | Java › JVM internals |
-| `sql-upsert-constraints` | SQL › Upsert, partial indexes, UNIQUE as concurrency control | DataBase › SQL |
-| `di-ioc` | Dependency Injection & the IoC container | Design Patterns › DI, IoC Container |
-| `bean-lifecycle` | Spring bean lifecycle (start/stop ordering, SmartLifecycle) | Design Patterns › Beans lifecycle |
-| `solid` | SOLID (with the reviewbot class that embodies each principle) | Design Patterns › SOLID |
-| `gof-builder` | GoF › Builder | Design Patterns › GoF |
-| `gof-adapter` | GoF › Adapter (ports & adapters) | Design Patterns › GoF |
-| `gof-factory` | GoF › Factory | Design Patterns › GoF |
-| `gof-decorator` | GoF › Decorator | Design Patterns › GoF |
-| `gof-state` | GoF › State (and when an enum transition table is enough) | Design Patterns › GoF |
-| `gof-strategy` | GoF › Strategy | Design Patterns › GoF |
-| `gof-observer` | GoF › Observer | Design Patterns › GoF |
-| `rest-principles` | REST principles (status-code semantics; resource design) | Web › REST API |
-| `caching-strategies` | Caching strategies (cache-aside, fail-open, repopulate, negative caching) | Caching › strategies |
-| `caching-levels` | Caching levels (in-process vs Redis vs DB) | Caching › levels |
-| `arch-message-vs-event` | Message-based vs event-based architecture | Async › Message/Event architecture |
-| `arch-parallel-consumer` | Parallel consumer: per-key order, cross-key parallelism, contiguous commits | Async › Message/Event architecture |
-| `webhook-vs-websocket-webjob` | WebHook vs WebSocket vs WebJob | Async › WebHook vs WebSocket vs WebJob |
-| `circuit-breaker` | Circuit breaker pattern (states, half-open, what must not trip it) | Microservices › Circuit Breakers |
-| `authn-vs-authz` | Authentication vs Authorization | Auth |
-| `jwt` | JWT (signing, claims, short-lived tokens) | Auth › JWT |
-| `hashing-vs-encryption` | Password hashing & salting vs reversible encryption (AEAD) | Auth › password storage (contrast) |
-| `untrusted-input-fencing` | Untrusted input next to instructions: SQL, prompt injection, unguessable delimiters | Security › Injection |
-| `oauth2-oidc` | OAuth2 & OIDC | Auth › OIDC/OAuth2 |
-| `csrf` | CSRF | Auth › RBAC, CSRF, CORS |
-| `containers` | Containers; Dockerfile vs Docker Compose | DevOps › Docker, Containers |
-| `cicd-pipeline` | CI/CD pipeline (code → image → container) | DevOps › CI/CD |
-| `observability` | Observability: metrics, logs, traces | DevOps › Observability |
+| Slug | Title | Roadmap area | Kind |
+|---|---|---|---|
+| `concurrency-semaphore` | Concurrency › Semaphore & permit conservation | Java › Concurrency & Multithreading | Concurrency |
+| `concurrency-monitors-locks` | Concurrency › synchronized vs ReentrantLock | Java › Concurrency & Multithreading | Concurrency |
+| `concurrency-chm-compute` | Concurrency › ConcurrentHashMap.compute & the lost-wakeup race | Java › Concurrency & Multithreading | Concurrency |
+| `concurrency-jmm-volatile` | Concurrency › Java Memory Model: volatile & happens-before | Java › Concurrency & Multithreading | Concurrency |
+| `concurrency-thread-confinement` | Concurrency › Thread confinement (single-owner objects) | Java › Concurrency & Multithreading | Concurrency |
+| `jvm-virtual-threads` | JVM › Virtual threads, carriers & pinning | Java › JVM internals | Java & Spring internals |
+| `sql-upsert-constraints` | SQL › Upsert, partial indexes, UNIQUE as concurrency control | DataBase › SQL | Data |
+| `di-ioc` | Dependency Injection & the IoC container | Design Patterns › DI, IoC Container | Code design |
+| `bean-lifecycle` | Spring bean lifecycle (start/stop ordering, SmartLifecycle) | Design Patterns › Beans lifecycle | Java & Spring internals |
+| `solid` | SOLID (with the reviewbot class that embodies each principle) | Design Patterns › SOLID | Code design |
+| `gof-builder` | GoF › Builder | Design Patterns › GoF | Code design |
+| `gof-adapter` | GoF › Adapter (ports & adapters) | Design Patterns › GoF | Code design |
+| `gof-factory` | GoF › Factory | Design Patterns › GoF | Code design |
+| `gof-decorator` | GoF › Decorator | Design Patterns › GoF | Code design |
+| `gof-state` | GoF › State (and when an enum transition table is enough) | Design Patterns › GoF | Code design |
+| `gof-strategy` | GoF › Strategy | Design Patterns › GoF | Code design |
+| `gof-observer` | GoF › Observer | Design Patterns › GoF | Code design |
+| `rest-principles` | REST principles (status-code semantics; resource design) | Web › REST API | System design |
+| `caching-strategies` | Caching strategies (cache-aside, fail-open, repopulate, negative caching) | Caching › strategies | System design |
+| `caching-levels` | Caching levels (in-process vs Redis vs DB) | Caching › levels | System design |
+| `arch-message-vs-event` | Message-based vs event-based architecture | Async › Message/Event architecture | System design |
+| `arch-parallel-consumer` | Parallel consumer: per-key order, cross-key parallelism, contiguous commits | Async › Message/Event architecture | System design |
+| `idempotent-consumer` | At-least-once delivery + idempotent processing (dedup markers, claim upsert, idempotent side effects) | Async › Message/Event architecture | System design |
+| `outbox-vs-produce-first` | Keeping a DB write and a message consistent: transactional outbox vs produce-then-complete ordering | Async › Message/Event architecture | System design |
+| `retry-dlq-topology` | Retry topics, backoff, DLQ, and the failure taxonomy (transient / terminal / defer / park) | Async › Message/Event architecture | System design |
+| `distributed-lock-fencing` | Distributed locks: lease vs watchdog, zombies after a pause, fencing tokens | Microservices › distributed coordination | System design |
+| `backpressure` | Backpressure: bounded in-flight work, pause/resume, sizing to downstream budgets | Async › Message/Event architecture | System design |
+| `execute-around` | Execute-around: acquire, run inside, release on every exit (one `finally`, one door) | Java › Core idioms | Code design |
+| `check-then-act` | Check-then-act races (TOCTOU, ABA): a value checked, then used after it may have moved | Java › Concurrency & Multithreading | Concurrency |
+| `webhook-vs-websocket-webjob` | WebHook vs WebSocket vs WebJob | Async › WebHook vs WebSocket vs WebJob | System design |
+| `circuit-breaker` | Circuit breaker pattern (states, half-open, what must not trip it) | Microservices › Circuit Breakers | System design |
+| `authn-vs-authz` | Authentication vs Authorization | Auth | Security |
+| `jwt` | JWT (signing, claims, short-lived tokens) | Auth › JWT | Security |
+| `hashing-vs-encryption` | Password hashing & salting vs reversible encryption (AEAD) | Auth › password storage (contrast) | Security |
+| `untrusted-input-fencing` | Untrusted input next to instructions: SQL, prompt injection, unguessable delimiters | Security › Injection | Security |
+| `oauth2-oidc` | OAuth2 & OIDC | Auth › OIDC/OAuth2 | Security |
+| `csrf` | CSRF | Auth › RBAC, CSRF, CORS | Security |
+| `containers` | Containers; Dockerfile vs Docker Compose | DevOps › Docker, Containers | Ops |
+| `cicd-pipeline` | CI/CD pipeline (code → image → container) | DevOps › CI/CD | Ops |
+| `observability` | Observability: metrics, logs, traces | DevOps › Observability | Ops |
 
 ## Tech registry
 
@@ -118,18 +129,18 @@ Edit the tables, but keep their shape (slugs in backticks, `;`-separated lists, 
 | E5-5 | — | — | — |
 | E5-6 | `solid` | — | — |
 | E5-7 | — | — | — |
-| E5-8 | — | — | — |
-| E5-9a | `di-ioc` | — | — |
-| E5-9b | — | — | — |
-| E5-10 | — | `testcontainers-wiremock` | — |
-| E6-0 | — | `kafka` | — |
-| E6-1 | `gof-strategy` | — | — |
+| E5-8 | `idempotent-consumer` | — | — |
+| E5-9a | `di-ioc`; `distributed-lock-fencing`; `execute-around` | — | — |
+| E5-9b | `outbox-vs-produce-first`; `retry-dlq-topology` | — | — |
+| E5-10 | `idempotent-consumer` | `testcontainers-wiremock` | — |
+| E6-0 | `backpressure`; `retry-dlq-topology` | `kafka` | — |
+| E6-1 | `gof-strategy`; `retry-dlq-topology`; `outbox-vs-produce-first` | — | — |
 | E6-2 | `observability` | — | — |
-| E7-0 | — | `postgresql` | — |
+| E7-0 | `retry-dlq-topology` | `postgresql` | — |
 | E7-1 | `rest-principles` | `spring-boot` | — |
 | E7-2 | — | — | — |
 | E8-0 | `circuit-breaker`; `gof-decorator` | `resilience4j` | — |
-| E8-1 | `gof-observer` | `resilience4j` | — |
+| E8-1 | `backpressure` | `resilience4j` | — |
 | E8-2 | `circuit-breaker` | — | — |
 | E8-3 | `circuit-breaker` | — | — |
 | E8-4 | — | `testcontainers-wiremock` | — |

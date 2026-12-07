@@ -8,16 +8,17 @@ last-reviewed: YYYY-MM-DD
 ---
 
 <!-- One page per technology. Product-specific: config knobs, APIs, operational gotchas. The general
-     idea (e.g. "caching strategies", "circuit breaker pattern") lives in a concept note: link it.
+     idea (e.g. "caching strategies", "circuit breaker pattern") lives in a pattern note: link it.
      Later tickets that use a NEW feature of this technology append a section under "How reviewbot uses it".
-     TWO PARTS: the human writes "What problem it solves", "Mental model", the "Why" cells and the interview
+     TWO PARTS: the human writes "Problems it solves here", "Mental model", the "Why" cells and the interview
      answers (Claude fixes grammar only, and adds a "Correction (Claude)" under a wrong answer). Claude writes the
      sections headed "(Claude)" at /close, at most 4 lines each: facts only, from the spec, the code (real file:line) and
      official docs, short, one concrete reviewbot example each, "unverified" if unchecked.
      "lite" = every section filled, none left as a prompt. -->
 
-## What problem it solves here (lite)
-<Why reviewbot needs it, in 2–3 sentences. What would break or get harder without it?>
+## Problems it solves here (lite)
+<Tool after problem (amendment 10): which problem classes reviewbot uses it for, each linked to its pattern page, and
+ why this tool over the alternatives, in 2–3 sentences. E.g. Redis → distributed lock, idempotency marker, cache-aside.>
 
 ## Mental model (lite)
 <The 4–6 core concepts you must hold in your head (e.g. Kafka: partition, offset, consumer group,
@@ -38,8 +39,8 @@ last-reviewed: YYYY-MM-DD
 ## How we test it (Claude)
 <Testcontainers module, WireMock stubs, what an integration test asserts.>
 
-## Linked concept notes (Claude)
-- <concept slug> (why it relates)
+## Linked pattern notes (Claude)
+- <pattern slug> (why it relates)
 
 ## Interview questions I can now answer (lite: at least one)
 1. <question>: <answer>

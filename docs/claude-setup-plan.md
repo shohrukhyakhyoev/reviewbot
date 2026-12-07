@@ -528,3 +528,42 @@ Requested by the human (E5-4): "don't ask general questions; be specific; ask 5 
   from the ticket with one thing to predict or explain: Q1 one event walked through the flow, then one per core idea,
   one on the logged "Missed" lines, one trade-off. Question budget S 7 · M 8 · L 9; `/close` ~25 min.
 - **Loosens no rule.** Cost: about 10 more minutes of the human's time per ticket.
+
+## Amendment 9 (2026-12-06): reliability-pattern notes + spaced design recall
+
+Requested by the human (E5-6): "code I may forget, but design decisions should stay … I don't want to leave with the
+impression that Claude did it all and forget it a month later" and "notes are important … but no weeks of theory."
+
+- **Evidence:** the concept registry mapped only roadmap items (GoF, SOLID, concurrency, caching), so the patterns the
+  system is built on (idempotent consumer, outbox vs produce-first, retry/DLQ topology, distributed lock + fencing,
+  backpressure, execute-around) had no note; every teach-back asked only about the ticket being closed, so nothing
+  ever re-asked an earlier decision (E5-5's execute-around gap and E5-6's outcome-seam questions show the need).
+- **Now:** six registry rows mapped to the tickets that next build each pattern (E5-8 … E8-1); the first one creates the
+  note and backfills earlier tickets. `docs/learning/design-defense.md` holds system-level scenario questions;
+  `/close` asks one due question after the teach-back (spacing counted in closed tickets) and offers a ~45 min
+  defense session at the end of each epic.
+- **Loosens no rule.** Cost: about 3 minutes per `/close`, at most one extra note question on the tickets that create a
+  new note (existing rule), and one optional session per epic.
+
+## Amendment 10 (2026-12-07): the learning loop and pattern notes
+
+Requested by the human (E5-6), after a talk with a senior engineer: the step from junior to middle is blocked by the
+missing big picture, not missing tech; think problem first ("know the name and you know the class of problem and its
+known solutions"), weigh options, justify the choice. The human: "Even when the spec or the code already solves a
+problem, I often don't recognize the general problem behind it or the pattern the solution follows … I don't feel my
+level is going up."
+
+- **Evidence:** all 28 Notion concept notes are organized by concept name; the human's sections tell the reviewbot
+  story, while every "Contrast and alternatives" (options and trade-offs) section is Claude's; no template or teach-back
+  asked "where else does this apply". The human confirmed: "I have never read any options, trade-offs lines in any notes."
+  E5-5's worklog: "Q3: no idea" and two logged gaps; E5-6: three side questions on the outcome seam.
+- **Now:** every decision runs problem → name → options → trade-offs → choice, plus transfer (CLAUDE.md). Pair's design
+  question and Own's opening question are that loop; each core-idea question adds "which general problem is this";
+  Delegate's plan shows the loop and asks one question; `/close`'s trade-off question adds transfer and records
+  `named: k/n` from the worklog's "Problems named". Concept notes become pattern notes (`pattern-note.md`, one per
+  problem class, Notion "Concepts" renamed "Patterns" with Problem and Kind properties); options, trade-offs, transfer
+  and "when not" are the human's sections. Tech pages lead with "Problems it solves here"; ADRs name their problem
+  class. `/retro` rewrites the finished tickets into this format (`docs/learning/retro.md`).
+- **Loosens one rule:** after the human's one try, Claude may give a problem's **name** (with a one-line definition) before
+  the design answer is complete. Everything else tightens (options and trade-offs move from Claude to the human,
+  Delegate gains a question). Cost: about 15–20 min more per ticket, question budget unchanged; the retro once, 5–7 h.

@@ -48,7 +48,7 @@ State and Actual h through `/ticket` (→ `wip`) and `/close` (→ `done`).
 | E5-3 | BYOK key crypto + Anthropic adapter | L | Pair     | — | done | core | 5 | 4 | E1-4, E1-2, E1-5, E5-0 |
 | E5-4 | Pipeline steps 1–4: gates + live fetch | M | Pair     | — | done | core | 3.5 | 4 | E5-0, E5-1, E5-2 |
 | E5-5 | Pipeline steps 5–6: lock + claim | M | Pair     | all | done | core | 7 | 3 | E5-4 |
-| E5-6 | Pipeline steps 7–11: config, diff, size guard, generate, filter | M | Pair     | — | todo | core | 3.5 | — | E5-5, E5-3, E5-1 |
+| E5-6 | Pipeline steps 7–11: config, diff, size guard, generate, filter | M | Pair     | — | done | core | 3.5 | 4 | E5-5, E5-3, E5-1 |
 | E5-7 | Step 12: body render, HMAC marker, blind post | M | Own      | **/marker/**, **/post/** | todo | core | 5.5 | — | E5-6 |
 | E5-8 | Post-attempt guard (§7.12b) + marker search | M | Own      | all | todo | core | 7 | — | E5-7 |
 | E5-9a | Finalize + SUCCESS/SKIP + worker wiring + producer | M | Own      | **/finalize/** | todo | core | 5.5 | — | E5-8, E4-2 |

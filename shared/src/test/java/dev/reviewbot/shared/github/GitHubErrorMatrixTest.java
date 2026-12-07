@@ -44,7 +44,7 @@ class GitHubErrorMatrixTest {
 
   enum Operation {
     GET_PULL_REQUEST(c -> c.getPullRequest(PR)),
-    GET_PULL_REQUEST_FILES(c -> c.getPullRequestFiles(PR)),
+    COMPARE_FILES(c -> c.compareFiles(PR, "base000", "abc123")),
     CREATE_REVIEW(c -> c.createReview(PR, "review body")),
     LIST_REVIEWS(c -> c.listReviews(PR)),
     GET_COLLABORATOR_PERMISSION(c -> c.getCollaboratorPermission(PR, "alice"));

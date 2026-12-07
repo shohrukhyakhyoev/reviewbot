@@ -4,9 +4,10 @@
 - **Ticket:** E?-?
 - **Status:** accepted | superseded by NNNN
 - **Author:** the human's decision; drafted by Claude (Decision and Learning point are the human's reasoning)
+- **Problem class:** <pattern slug and name, e.g. `execute-around` (one release point for a resource)>
 
 <!-- Write an ADR ONLY when you chose between ≥2 viable options that the spec/backlog did not dictate.
-     If the spec Appendix already decided it, link "Appendix #n" from a concept note instead.
+     If the spec Appendix already decided it, link "Appendix #n" from a pattern note instead.
      An ADR must not contradict docs/spec.md. If it would, that's a spec question for the design session. -->
 
 ## Context

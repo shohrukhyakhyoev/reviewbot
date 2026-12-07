@@ -29,10 +29,9 @@ public final class GitHubClient implements AutoCloseable {
 
   public static final String DEFAULT_BASE_URL = "https://api.github.com";
   static final int PAGE_SIZE = 100;
-  // GitHub's files listing ends here even when the PR has more; a PR of exactly 3000 files is
-  // also reported as cut, which only costs a needless warning.
-  static final int MAX_LISTED_FILES = 3000;
-  // GitHub stops listing PR files at 3000 (30 pages); more pages than this means a broken link chain.
+  // GitHub lists at most 300 files for a comparison; exactly 300 is also reported as cut.
+  static final int MAX_COMPARED_FILES = 300;
+  // No listing we read comes near this; more pages means a broken link chain.
   static final int MAX_PAGES = 100;
 
   private static final Pattern LINK_VALUE = Pattern.compile("<([^>]*)>([^<]*)");
@@ -65,18 +64,24 @@ public final class GitHubClient implements AutoCloseable {
         GitHubJson.bool(node, "/merged"),
         GitHubJson.bool(node, "/draft"),
         GitHubJson.text(node, "/head/sha"),
+        GitHubJson.text(node, "/base/sha"),
         GitHubJson.instant(node, "/updated_at"),
         GitHubJson.text(node, "/user/login"),
         GitHubJson.textOrNull(node, "/author_association"));
   }
 
-  /** The PR diff as GitHub sends it, marked where GitHub left changes out. */
-  public Diff getPullRequestFiles(PrKey pr) {
+  /**
+   * The changes between two commits, pinned to them: a push during the call cannot change what
+   * comes back. BASE...HEAD diffs from their merge base, like the PR's own file list (⚠ VERIFY on
+   * a real PR, §19 #10). The files come whole on the first page, so no commits are asked for.
+   */
+  public Diff compareFiles(PrKey pr, String baseSha, String headSha) {
+    String path =
+        "/repos/" + pr.repoFullName() + "/compare/" + pathSegment(baseSha) + "..." + pathSegment(headSha);
+    JsonNode comparison = GitHubJson.read(get(pr.installationId(), http.uri(path + "?per_page=1")).body());
     List<DiffFile> files = new ArrayList<>();
-    for (JsonNode file : listAll(pr.installationId(), pullPath(pr) + "/files")) {
-      files.add(diffFile(file));
-    }
-    return new Diff(files, files.size() >= MAX_LISTED_FILES);
+    GitHubJson.arrayAt(comparison, "/files").forEach(file -> files.add(diffFile(file)));
+    return new Diff(files, files.size() >= MAX_COMPARED_FILES);
   }
 
   // No patch means a binary file (an explicit 0 changed lines) or a text diff too large for

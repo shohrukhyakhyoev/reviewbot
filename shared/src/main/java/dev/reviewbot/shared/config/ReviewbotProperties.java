@@ -7,6 +7,8 @@ import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
+import dev.reviewbot.shared.review.TokenBudget;
+
 /** Spec §12 as {@code reviewbot.*} properties; Redis TTLs and the snippet cap live elsewhere. */
 @ConfigurationProperties("reviewbot")
 public record ReviewbotProperties(
@@ -121,7 +123,8 @@ public record ReviewbotProperties(
       @DefaultValue("4") int charsPerToken,
       @DefaultValue("150000") int defaultTokenBudget,
       @DefaultValue("0.9") double tokenGuardFactor,
-      Map<String, Integer> tokenBudgets) {
+      Map<String, Integer> tokenBudgets)
+      implements TokenBudget {
 
     public Limits {
       atLeastOne(rateCapPerInstallation, "rateCapPerInstallation");
@@ -138,7 +141,8 @@ public record ReviewbotProperties(
       tokenBudgets.forEach((model, budget) -> atLeastOne(budget, "tokenBudgets[" + model + "]"));
     }
 
-    /** Estimated tokens above this trip the size guard (§7.1 step 9); null model = the default. */
+    /** Null model = the default budget. */
+    @Override
     public long guardThresholdTokens(String modelId) {
       var budget = modelId == null ? defaultTokenBudget : tokenBudgets.getOrDefault(modelId, defaultTokenBudget);
       return (long) (budget * tokenGuardFactor);

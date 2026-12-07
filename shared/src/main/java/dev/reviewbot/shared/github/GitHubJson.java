@@ -43,6 +43,15 @@ final class GitHubJson {
     }
   }
 
+  /** Absent is unreadable, never an empty list: a missing list is not "nothing there". */
+  static JsonNode arrayAt(JsonNode node, String pointer) {
+    JsonNode field = node.at(pointer);
+    if (!field.isArray()) {
+      throw unreadable("lacks " + pointer);
+    }
+    return field;
+  }
+
   static String text(JsonNode node, String pointer) {
     JsonNode field = node.at(pointer);
     if (!field.isTextual() || field.asText().isBlank()) {

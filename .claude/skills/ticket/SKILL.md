@@ -40,9 +40,13 @@ Reading the spec is **your** job; don't send the human off to read sections.
    that gives the design away: then raise it in the comparison) · wrong output style or model (the human switches; you
    can't).
 
-**Pair:** end with the design question: "**How would you build this?** Main pieces, order, what happens on failure, 3–5
-sentences." Don't name the core ideas, the traps, the mechanism or the spec's choice before they answer.
-**Own:** end with section 3's question. **Delegate:** no question; add "How it works" in 3–5 steps and the plan.
+**Pair:** end with the design question, the loop on the main problem (`.claude/output-styles/pair.md` §1): "**(1)** the
+problem in one generic sentence, **(2)** its name, **(3)** 2–3 options and what each costs, **(4)** your choice and why;
+then how you'd build it: main pieces, order, what happens on failure." Don't name the problem class, the core ideas,
+the traps, the mechanism or the spec's choice before they answer.
+**Own:** end with the same loop question, then section 3's. **Delegate:** add "How it works" in 3–5 steps and the plan
+with the loop filled in (problem · name · options · choice · why); end with one question: "which other option would
+you have picked, and what would it break here?".
 
 ## 3. Work by mode
 - **Pair** (follow `.claude/output-styles/pair.md`, whatever style is active). The design answer is the go; don't ask
@@ -62,7 +66,7 @@ sentences." Don't name the core ideas, the traps, the mechanism or the spec's ch
      fails, check the test first. `verify.py verify -pl <module> -am` once at the failure-path step; the full
      build once, in `/close`.
   6. When all green, end with: "Ready: `/close`".
-- **Delegate:** a plan in ≤ 8 lines, wait for the go, implement with tests, `verify.py`, then a ≤ 10-line summary of
+- **Delegate:** a plan in ≤ 8 lines (the loop filled in, see section 2), wait for the human's loop answer and go, implement with tests, `verify.py`, then a ≤ 10-line summary of
   what matters. Suggest `/code-review`, and `/security-review` for E3-0, E5-1, E5-3, E9-*.
 - **Own:** no implementation, no class design. Ask for their plan and first test; help through questions and `/hint`.
 

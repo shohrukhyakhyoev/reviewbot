@@ -19,6 +19,15 @@ public final class ReviewPromptBuilder {
       With nothing to report, answer {"findings": []}.
       """;
 
+  static final String OMITTED_MARK = ", changes not shown";
+
+  static final String OMITTED_NOTE =
+      " Files marked \"changes not shown\" changed, but their lines were too large or binary to"
+          + " send: do not guess what changed in them.";
+
+  static final String CUT_NOTE =
+      " The pull request changes more files than the ones listed: review only the listed ones.";
+
   private static final int BOUNDARY_BYTES = 16;
   private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -36,11 +45,28 @@ public final class ReviewPromptBuilder {
     String boundary = pickBoundary(diff);
     StringBuilder fenced = new StringBuilder(openLine(boundary)).append('\n');
     for (DiffFile file : diff.files()) {
-      fenced.append(file.path()).append(" (").append(file.status()).append(")\n");
-      fenced.append(file.patch()).append('\n');
+      fenced.append(file.path()).append(" (").append(file.status());
+      if (file.patchOmitted()) {
+        fenced.append(OMITTED_MARK).append(")\n");
+      } else {
+        fenced.append(")\n").append(file.patch()).append('\n');
+      }
     }
     fenced.append(closeLine(boundary));
-    return new ReviewPrompt(INSTRUCTIONS + untrustedDataWarning(boundary), fenced.toString());
+    return new ReviewPrompt(
+        INSTRUCTIONS + untrustedDataWarning(boundary) + gapNotes(diff), fenced.toString());
+  }
+
+  // ADR 0011: the model must not read a missing patch as "no change".
+  private static String gapNotes(Diff diff) {
+    String notes = "";
+    if (diff.files().stream().anyMatch(DiffFile::patchOmitted)) {
+      notes += OMITTED_NOTE;
+    }
+    if (diff.listingCut()) {
+      notes += CUT_NOTE;
+    }
+    return notes;
   }
 
   static String openLine(String boundary) {

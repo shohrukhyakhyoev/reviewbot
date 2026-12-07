@@ -2,6 +2,8 @@ package dev.reviewbot.shared.anthropic;
 
 import static dev.reviewbot.shared.anthropic.ReviewPromptBuilder.closeLine;
 import static dev.reviewbot.shared.anthropic.ReviewPromptBuilder.openLine;
+import static dev.reviewbot.shared.review.SizeGuardedReviewGenerator.PER_FILE_ALLOWANCE_CHARS;
+import static dev.reviewbot.shared.review.SizeGuardedReviewGenerator.PROMPT_ALLOWANCE_CHARS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashSet;
@@ -109,6 +111,55 @@ class ReviewPromptBuilderTest {
     ReviewPrompt prompt = builderWith("B1", "B2").build(new Diff(List.of(hostile)));
 
     assertThat(prompt.user()).startsWith(openLine("B2")).endsWith(closeLine("B2"));
+  }
+
+  @Test
+  void aFileWhoseLinesWereLeftOutIsMarkedAndTheModelIsToldNotToGuess() {
+    DiffFile lockfile = new DiffFile("package-lock.json", "", "modified", true);
+
+    ReviewPrompt prompt = builderWith("B1").build(new Diff(List.of(PAY, lockfile)));
+
+    assertThat(insideTheFence(prompt.user(), "B1"))
+        .endsWith("\npackage-lock.json (modified, changes not shown)\n");
+    assertThat(prompt.system()).endsWith(ReviewPromptBuilder.OMITTED_NOTE).doesNotContain(lockfile.path());
+  }
+
+  @Test
+  void aCutListingTellsTheModelItSeesOnlyPartOfThePr() {
+    ReviewPrompt prompt = builderWith("B1").build(new Diff(List.of(PAY), true));
+
+    assertThat(prompt.system())
+        .endsWith(ReviewPromptBuilder.CUT_NOTE)
+        .doesNotContain(ReviewPromptBuilder.OMITTED_NOTE);
+  }
+
+  @Test
+  void aCompleteDiffGetsNoGapNote() {
+    ReviewPrompt prompt = builderWith("B1").build(new Diff(List.of(PAY, NOTES)));
+
+    assertThat(prompt.system())
+        .doesNotContain(ReviewPromptBuilder.OMITTED_NOTE, ReviewPromptBuilder.CUT_NOTE);
+  }
+
+  // The size guard estimates this prompt without seeing it: a longer prompt must raise its allowances.
+  @Test
+  void thePromptStaysInsideTheSizeGuardsAllowances() {
+    DiffFile lockfile = new DiffFile("package-lock.json", "", "modified", true);
+    Diff everyGap = new Diff(List.of(PAY, NOTES, lockfile), true);
+
+    ReviewPrompt prompt = new ReviewPromptBuilder().build(everyGap);
+
+    long allowed =
+        PROMPT_ALLOWANCE_CHARS
+            + everyGap.files().stream()
+                .mapToLong(
+                    f ->
+                        f.path().length()
+                            + f.status().length()
+                            + f.patch().length()
+                            + PER_FILE_ALLOWANCE_CHARS)
+                .sum();
+    assertThat((long) prompt.system().length() + prompt.user().length()).isLessThanOrEqualTo(allowed);
   }
 
   // The builder's code is public, so only a boundary chosen anew for every prompt is unknown to Mallory.

@@ -48,10 +48,11 @@ class GitHubClientTest {
 
   private static final Instant NOW = Instant.parse("2026-12-03T10:00:00Z");
   private static final Instant IN_ONE_HOUR = NOW.plus(Duration.ofHours(1));
+  private static final String COMPARE_PATH = "/repos/acme/shop/compare/base000...abc123?per_page=1";
   private static final String PR_JSON =
       """
       {"number":7,"state":"closed","merged":true,"draft":false,
-       "head":{"sha":"abc123","ref":"feature"},"updated_at":"2026-12-03T09:30:00Z",
+       "head":{"sha":"abc123","ref":"feature"},"base":{"sha":"base000","ref":"main"},"updated_at":"2026-12-03T09:30:00Z",
        "user":{"login":"octocat"},"author_association":"CONTRIBUTOR"}
       """;
 
@@ -81,6 +82,7 @@ class GitHubClientTest {
                 true,
                 false,
                 "abc123",
+                "base000",
                 Instant.parse("2026-12-03T09:30:00Z"),
                 "octocat",
                 "CONTRIBUTOR"));
@@ -327,79 +329,89 @@ class GitHubClientTest {
   }
 
   @Test
-  void filesWalkEveryPageAndStopAfterTheLast() {
+  void aComparisonIsAskedForByBothShasAndKeepsItsGaps() {
     tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
-    String first = PULL_PATH + "/files?per_page=100";
-    String second = PULL_PATH + "/files?per_page=100&page=2";
-    String third = PULL_PATH + "/files?per_page=100&page=3";
+    String compare = COMPARE_PATH;
     GITHUB.stubFor(
-        get(urlEqualTo(first))
+        get(urlEqualTo(compare))
             .willReturn(
-                json(200, files("A.java", "B.java"))
-                    .withHeader("Link", link(second, "next") + ", " + link(third, "last"))));
-    GITHUB.stubFor(
-        get(urlEqualTo(second))
-            .willReturn(
-                json(200, files("C.java", "D.java"))
-                    .withHeader("Link", link(first, "prev") + ", " + link(third, "next"))));
-    GITHUB.stubFor(
-        get(urlEqualTo(third))
-            .willReturn(
-                json(200, "[{\"filename\":\"logo.png\",\"status\":\"added\"}]")
-                    .withHeader("Link", link(second, "prev") + ", " + link(first, "first"))));
+                json(
+                    200,
+                    "{\"status\":\"ahead\",\"commits\":[],\"files\":"
+                        + "[{\"filename\":\"A.java\",\"status\":\"modified\",\"changes\":2,\"patch\":\"@@ -1 +1 @@\"},"
+                        + "{\"filename\":\"package-lock.json\",\"status\":\"modified\",\"changes\":48000}]}")));
 
-    List<DiffFile> files = client.getPullRequestFiles(PR).files();
+    Diff diff = client.compareFiles(PR, "base000", "abc123");
 
-    assertThat(files)
-        .extracting(DiffFile::path)
-        .containsExactly("A.java", "B.java", "C.java", "D.java", "logo.png");
-    assertThat(files.get(0)).isEqualTo(new DiffFile("A.java", "@@ -1 +1 @@", "modified"));
-    assertThat(files.get(4).patch()).isEmpty();
-    GITHUB.verify(3, getRequestedFor(urlPathMatching(PULL_PATH + "/files")));
+    assertThat(diff.files())
+        .containsExactly(
+            new DiffFile("A.java", "@@ -1 +1 @@", "modified"),
+            new DiffFile("package-lock.json", "", "modified", true));
+    assertThat(diff.listingCut()).isFalse();
+    GITHUB.verify(1, getRequestedFor(urlPathMatching("/repos/acme/shop/compare/.*")));
+  }
+
+  // GitHub stops a comparison's file list at 300, so a full list may hide more.
+  @Test
+  void aComparisonOf300FilesIsReportedAsCut() {
+    tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
+    String[] names = new String[GitHubClient.MAX_COMPARED_FILES];
+    for (int i = 0; i < names.length; i++) {
+      names[i] = "F" + i + ".java";
+    }
+    GITHUB.stubFor(
+        get(urlEqualTo(COMPARE_PATH))
+            .willReturn(json(200, "{\"files\":" + files(names) + "}")));
+
+    Diff diff = client.compareFiles(PR, "base000", "abc123");
+
+    assertThat(diff.files()).hasSize(300);
+    assertThat(diff.listingCut()).isTrue();
+  }
+
+  @Test
+  void anIdenticalComparisonIsAnEmptyDiff() {
+    tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
+    GITHUB.stubFor(
+        get(urlEqualTo("/repos/acme/shop/compare/abc123...abc123?per_page=1"))
+            .willReturn(json(200, "{\"status\":\"identical\",\"commits\":[],\"files\":[]}")));
+
+    Diff diff = client.compareFiles(PR, "abc123", "abc123");
+
+    assertThat(diff.files()).isEmpty();
+    assertThat(diff.listingCut()).isFalse();
+  }
+
+  // An answer without a file list must not pass for "nothing changed": that would record a SHA
+  // whose code was never read as reviewed.
+  @Test
+  void aComparisonWithoutAFileListIsUnclassified() {
+    tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
+    GITHUB.stubFor(get(urlEqualTo(COMPARE_PATH)).willReturn(json(200, "{\"status\":\"ahead\",\"commits\":[]}")));
+
+    assertThat(failure(() -> client.compareFiles(PR, "base000", "abc123")).failureClass())
+        .isEqualTo(FailureClass.UNCLASSIFIED);
   }
 
   @Test
   void aTextFileWhosePatchGitHubLeftOutIsMarkedAndABinaryIsNot() {
     tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
     GITHUB.stubFor(
-        get(urlEqualTo(PULL_PATH + "/files?per_page=100"))
+        get(urlEqualTo(COMPARE_PATH))
             .willReturn(
                 json(
                     200,
-                    "[{\"filename\":\"A.java\",\"status\":\"modified\",\"changes\":2,\"patch\":\"@@ -1 +1 @@\"},"
+                    "{\"files\":[{\"filename\":\"A.java\",\"status\":\"modified\",\"changes\":2,\"patch\":\"@@ -1 +1 @@\"},"
                         + "{\"filename\":\"package-lock.json\",\"status\":\"modified\",\"changes\":48000},"
                         + "{\"filename\":\"logo.png\",\"status\":\"added\",\"changes\":0},"
-                        + "{\"filename\":\"gen.sql\",\"status\":\"modified\"}]")));
+                        + "{\"filename\":\"gen.sql\",\"status\":\"modified\"}]}")));
 
-    Diff diff = client.getPullRequestFiles(PR);
+    Diff diff = client.compareFiles(PR, "base000", "abc123");
 
     // gen.sql has neither patch nor count: unknown, so it is reported as omitted.
     assertThat(diff.files()).extracting(DiffFile::patchOmitted).containsExactly(false, true, false, true);
     assertThat(diff.listingCut()).isFalse();
     assertThat(diff.isComplete()).isFalse();
-  }
-
-  @Test
-  void aListingThatStopsAtGitHubsFileLimitIsMarkedCut() {
-    tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
-    String[] names = new String[GitHubClient.PAGE_SIZE];
-    for (int i = 0; i < names.length; i++) {
-      names[i] = "F" + i + ".java";
-    }
-    String page = PULL_PATH + "/files?per_page=100";
-    for (int n = 1; n <= GitHubClient.MAX_LISTED_FILES / GitHubClient.PAGE_SIZE; n++) {
-      String url = n == 1 ? page : page + "&page=" + n;
-      String next = page + "&page=" + (n + 1);
-      boolean last = n == GitHubClient.MAX_LISTED_FILES / GitHubClient.PAGE_SIZE;
-      GITHUB.stubFor(
-          get(urlEqualTo(url))
-              .willReturn(last ? json(200, files(names)) : json(200, files(names)).withHeader("Link", link(next, "next"))));
-    }
-
-    Diff diff = client.getPullRequestFiles(PR);
-
-    assertThat(diff.files()).hasSize(GitHubClient.MAX_LISTED_FILES);
-    assertThat(diff.listingCut()).isTrue();
   }
 
   @Test
@@ -468,9 +480,9 @@ class GitHubClientTest {
   @Test
   void aListingThatIsNoArrayIsUnclassified() {
     tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
-    GITHUB.stubFor(get(urlEqualTo(PULL_PATH + "/files?per_page=100")).willReturn(json(200, "{}")));
+    GITHUB.stubFor(get(urlEqualTo(PULL_PATH + "/reviews?per_page=100")).willReturn(json(200, "{}")));
 
-    assertThat(failure(() -> client.getPullRequestFiles(PR)).failureClass())
+    assertThat(failure(() -> client.listReviews(PR)).failureClass())
         .isEqualTo(FailureClass.UNCLASSIFIED);
   }
 
