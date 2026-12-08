@@ -82,6 +82,10 @@ the board until step 6. If a step really blocks, say what is missing and leave t
       unchanged. The human decides the next move.
    5. **Report** in ≤ 8 lines: the ticket in two sentences (what the pipeline can do now that it couldn't before), its
       core ideas, deferred findings if any, the PR link, the new `main` commit, `Next: /ticket <next id>`.
+      Then, **always** (the human's request, 2026-12-08), outside the 8 lines: (a) a **problem ↔ pattern** table, one
+      row per entry in the worklog's "Problems named": general problem (one sentence) · pattern · where it showed up
+      in this ticket · pattern page: exists (link) or not yet (which retro cluster); (b) one line each for notes,
+      ADRs and recall rows written, saying plainly when none was written.
 
    If any command fails unexpectedly, stop at that point and say exactly where the repo is left (branch, pushed or
    not, PR open or not).
