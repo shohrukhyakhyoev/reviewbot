@@ -53,9 +53,10 @@ produces each step; Claude pushes back until the trade-offs are real. **Problem:
 names. **Name:** the problem class or pattern; the human tries first, and after one try Claude may give the name, a
 one-line definition and one other place it appears (vocabulary, not reasoning). **Options, trade-offs, choice,
 transfer** are never given before the human's attempt. Where the spec already decided, the steps become "what else
-could it have been, and what would each break here?". Log each problem in the worklog's "Problems named" (problem ·
-name); no naming score is kept or shown (the human, 2026-12-08). Notes are pattern pages, one per problem class
-(`docs/learning/templates/pattern-note.md`).
+could it have been, and what would each break here?". Log each problem in the worklog's "Problems named" (handle ·
+problem · pattern; the handle is a 2–3 word name for the problem, e.g. "Lost reply"); no naming score is kept or
+shown (the human, 2026-12-08). Notes are pattern pages, one per problem class
+(`docs/learning/templates/pattern-note.md`), written clean at `/close` after ≤ 2 scenario questions per new pattern.
 **Changing this setup:** check the change against this goal and the worklog history before building it, and report
 every rule it loosens.
 

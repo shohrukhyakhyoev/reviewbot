@@ -69,6 +69,10 @@ Edit the tables, but keep their shape (slugs in backticks, `;`-separated lists, 
 | `backpressure` | Backpressure: bounded in-flight work, pause/resume, sizing to downstream budgets | Async › Message/Event architecture | System design |
 | `execute-around` | Execute-around: acquire, run inside, release on every exit (one `finally`, one door) | Java › Core idioms | Code design |
 | `check-then-act` | Check-then-act races (TOCTOU, ABA): a value checked, then used after it may have moved | Java › Concurrency & Multithreading | Concurrency |
+| `ambiguous-outcome` | Lost reply: the ambiguous outcome of a non-idempotent call (silence ≠ no; check, key or safe retry) | Microservices › Resilience | System design |
+| `write-ahead-intent` | Write-ahead intent: durably record "about to do X" before an irreversible X | DataBase › consistency | System design |
+| `asymmetric-error-costs` | Asymmetric error costs: lean towards the cheap mistake; a third outcome when none is cheap | Microservices › Resilience | System design |
+| `message-authentication` | Prove it's ours: HMAC seal (recompute, constant-time) + author check; public-key signature for outside verifiers | Auth › integrity | Security |
 | `one-owner-per-side-effect` | One owner per side effect: decide anywhere, execute in one place; illegal states unrepresentable | Design Patterns › Architecture | Code design |
 | `fail-fast` | Fail fast: reject a doomed request before the expensive call; one error boundary decides the outcome | Microservices › Resilience | System design |
 | `webhook-vs-websocket-webjob` | WebHook vs WebSocket vs WebJob | Async › WebHook vs WebSocket vs WebJob | System design |
@@ -130,7 +134,7 @@ Edit the tables, but keep their shape (slugs in backticks, `;`-separated lists, 
 | E5-4 | `caching-levels`; `authn-vs-authz` | — | if: in-memory cache implementation chosen (library vs hand-rolled) |
 | E5-5 | — | — | — |
 | E5-6 | `solid` | — | — |
-| E5-7 | — | — | — |
+| E5-7 | `ambiguous-outcome`; `write-ahead-intent`; `asymmetric-error-costs`; `message-authentication` | — | — |
 | E5-8 | `idempotent-consumer` | — | — |
 | E5-9a | `di-ioc`; `distributed-lock-fencing`; `execute-around` | — | — |
 | E5-9b | `outbox-vs-produce-first`; `retry-dlq-topology` | — | — |
