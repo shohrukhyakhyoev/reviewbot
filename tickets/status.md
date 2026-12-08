@@ -50,9 +50,9 @@ State and Actual h through `/ticket` (→ `wip`) and `/close` (→ `done`).
 | E5-5 | Pipeline steps 5–6: lock + claim | M | Pair     | all | done | core | 7 | 3 | E5-4 |
 | E5-6 | Pipeline steps 7–11: config, diff, size guard, generate, filter | M | Pair     | — | done | core | 3.5 | 4 | E5-5, E5-3, E5-1 |
 | E5-7 | Step 12: body render, HMAC marker, blind post | M | Pair     | — | done | core | 5.5 | 2 | E5-6 |
-| E5-8 | Post-attempt guard (§7.12b) + marker search | M | Own      | all | todo | core | 7 | — | E5-7 |
-| E5-9a | Finalize + SUCCESS/SKIP + worker wiring + producer | M | Own      | **/finalize/** | todo | core | 5.5 | — | E5-8, E4-2 |
-| E5-9b | Failure outcome handlers + V-2 — milestone ticket | M | Own      | all | todo | core | 7 | — | E5-9a, E1-3 |
+| E5-8 | Post-attempt guard (§7.12b) + marker search | M | Pair     | all | todo | core | 7 | — | E5-7 |
+| E5-9a | Finalize + SUCCESS/SKIP + worker wiring + producer | M | Pair     | **/finalize/** | todo | core | 5.5 | — | E5-8, E4-2 |
+| E5-9b | Failure outcome handlers + V-2 — milestone ticket | M | Pair     | all | todo | core | 7 | — | E5-9a, E1-3 |
 | E5-10 | End-to-end happy path + idempotency integration test | L | Pair     | — | todo | core | 5 | — | E5-9b, E3-3 |
 | E6-0 | Pause-until-due retry consumer loop | M | Own      | all | todo | pre-deploy | 7 | — | E2-0, E1-0, E1-5 |
 | E6-1 | Retry processing: one core, both workers | M | Own      | all | todo | pre-deploy | 7 | — | E6-0, E5-9b |
