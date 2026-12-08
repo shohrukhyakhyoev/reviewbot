@@ -23,6 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import java.net.ConnectException;
+import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -30,8 +32,12 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
+import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import com.github.tomakehurst.wiremock.http.Fault;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import org.junit.jupiter.api.Test;
@@ -40,7 +46,9 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import dev.reviewbot.shared.failure.Dependency;
 import dev.reviewbot.shared.failure.DependencyUnavailableException;
 import dev.reviewbot.shared.failure.FailureClass;
+import dev.reviewbot.shared.failure.ProviderError;
 import dev.reviewbot.shared.failure.ReviewFailureException;
+import dev.reviewbot.shared.provider.CallDecorator;
 import dev.reviewbot.shared.review.Diff;
 import dev.reviewbot.shared.review.DiffFile;
 
@@ -498,6 +506,91 @@ class GitHubClientTest {
         postRequestedFor(urlEqualTo(PULL_PATH + "/reviews"))
             .withHeader("Content-Type", equalTo("application/json"))
             .withRequestBody(equalToJson("{\"event\":\"COMMENT\",\"body\":\"Found 3 issues\"}")));
+  }
+
+  @Test
+  void aReviewPostWhoseAnswerNeverComesIsAmbiguous() {
+    tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
+    GITHUB.stubFor(
+        post(urlEqualTo(PULL_PATH + "/reviews"))
+            .willReturn(json(200, "{\"id\":9001}").withFixedDelay(3_000)));
+    GitHubClient quick = GitHubWireMock.client(GITHUB, Duration.ofMillis(500), clock, decorator, metrics);
+
+    ReviewFailureException e = failure(() -> quick.createReview(PR, "body"));
+
+    assertThat(e.failureClass()).isEqualTo(FailureClass.AMBIGUOUS_POST);
+    assertThat(e.providerError().orElseThrow().status()).isEqualTo(ProviderError.NO_RESPONSE);
+    GITHUB.verify(1, postRequestedFor(urlEqualTo(PULL_PATH + "/reviews")));
+  }
+
+  @Test
+  void aReviewPostCutOffAfterItArrivedIsAmbiguous() {
+    tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
+    GITHUB.stubFor(
+        post(urlEqualTo(PULL_PATH + "/reviews"))
+            .willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
+
+    assertThat(failure(() -> client.createReview(PR, "body")).failureClass())
+        .isEqualTo(FailureClass.AMBIGUOUS_POST);
+  }
+
+  @Test
+  void aReviewPostThatNeverReachedGitHubIsAPlainOutage() {
+    WireMockServer github = new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
+    github.start();
+    try {
+      github.stubFor(post(urlEqualTo(EXCHANGE_PATH)).willReturn(tokenResponse("ghs_acme", IN_ONE_HOUR)));
+      github.stubFor(get(PULL_PATH).willReturn(json(200, PR_JSON)));
+      GitHubClient refused =
+          GitHubWireMock.client(github.baseUrl(), Duration.ofSeconds(2), clock, decorator, metrics);
+      refused.getPullRequest(PR);
+      github.stop();
+
+      ReviewFailureException e = failure(() -> refused.createReview(PR, "body"));
+
+      assertThat(e.failureClass()).isEqualTo(FailureClass.GITHUB_UNAVAILABLE);
+      assertThat(e.providerError().orElseThrow().cause())
+          .isInstanceOfAny(ConnectException.class, HttpConnectTimeoutException.class);
+    } finally {
+      github.stop();
+    }
+  }
+
+  @Test
+  void aTokenExchangeThatTimesOutBeforeTheReviewPostIsNotAmbiguous() {
+    GITHUB.stubFor(
+        post(urlEqualTo(EXCHANGE_PATH))
+            .willReturn(tokenResponse("ghs_acme", IN_ONE_HOUR).withFixedDelay(3_000)));
+    GitHubClient quick = GitHubWireMock.client(GITHUB, Duration.ofMillis(500), clock, decorator, metrics);
+
+    ReviewFailureException e = failure(() -> quick.createReview(PR, "body"));
+
+    assertThat(e.failureClass()).isEqualTo(FailureClass.GITHUB_UNAVAILABLE);
+    GITHUB.verify(0, postRequestedFor(urlEqualTo(PULL_PATH + "/reviews")));
+  }
+
+  @Test
+  void anOpenBreakerOnTheReviewPostParksTheReview() {
+    tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
+    AtomicInteger calls = new AtomicInteger();
+    CallDecorator opensAfterTheExchange =
+        new CallDecorator() {
+          @Override
+          public <T> T call(Supplier<T> providerCall) {
+            if (calls.incrementAndGet() > 1) {
+              throw new DependencyUnavailableException(Dependency.GITHUB, null);
+            }
+            return providerCall.get();
+          }
+        };
+    GitHubClient open =
+        GitHubWireMock.client(GITHUB, Duration.ofSeconds(10), clock, opensAfterTheExchange, metrics);
+
+    DependencyUnavailableException e =
+        catchThrowableOfType(() -> open.createReview(PR, "body"), DependencyUnavailableException.class);
+
+    assertThat(e.dependency()).isEqualTo(Dependency.GITHUB);
+    GITHUB.verify(0, postRequestedFor(urlEqualTo(PULL_PATH + "/reviews")));
   }
 
   @Test
