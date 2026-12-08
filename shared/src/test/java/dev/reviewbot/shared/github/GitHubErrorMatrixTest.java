@@ -98,6 +98,13 @@ class GitHubErrorMatrixTest {
         .filter(a -> !(a.get()[0] == Operation.GET_COLLABORATOR_PERMISSION && a.get()[1].toString().equals("404")));
   }
 
+  // A POST that got no answer may have created the review (§7.1 12c); every read is just down.
+  private static FailureClass expectedFor(Operation operation, ErrorCase error) {
+    boolean postWithoutAnswer =
+        operation == Operation.CREATE_REVIEW && error.status() == ProviderError.NO_RESPONSE;
+    return postWithoutAnswer ? FailureClass.AMBIGUOUS_POST : error.expected();
+  }
+
   @ParameterizedTest(name = "{0} / {1}")
   @MethodSource("everyOperationTimesEveryError")
   void theClientPassesEveryFieldThroughAndTheClassifierDecides(Operation operation, ErrorCase error) {
@@ -110,7 +117,7 @@ class GitHubErrorMatrixTest {
     ReviewFailureException e =
         catchThrowableOfType(() -> operation.call.accept(client), ReviewFailureException.class);
 
-    assertThat(e.failureClass()).isEqualTo(error.expected());
+    assertThat(e.failureClass()).isEqualTo(expectedFor(operation, error));
     ProviderError providerError = e.providerError().orElseThrow();
     assertThat(providerError.provider()).isEqualTo(ProviderError.Provider.GITHUB);
     assertThat(providerError.status()).isEqualTo(error.status());

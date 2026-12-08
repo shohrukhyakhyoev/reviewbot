@@ -242,12 +242,14 @@ public final class ReviewRepository {
   /** §7.1 step 12a, immediately before the GitHub POST. */
   public void stampPostAttempt(long rowId) {
     int updated =
-        jdbc.update(
-            """
-            UPDATE reviews SET post_attempted_at = now(), updated_at = now()
-             WHERE id = ? AND status = 'PROCESSING'
-            """,
-            rowId);
+        PostgresCalls.parkingOnOutage(
+            () ->
+                jdbc.update(
+                    """
+                    UPDATE reviews SET post_attempted_at = now(), updated_at = now()
+                     WHERE id = ? AND status = 'PROCESSING'
+                    """,
+                    rowId));
     if (updated == 0) {
       throw new IllegalStateException("row " + rowId + " is not a claimed PROCESSING row");
     }

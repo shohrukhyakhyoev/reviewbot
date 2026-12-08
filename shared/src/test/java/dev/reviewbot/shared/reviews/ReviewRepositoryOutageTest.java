@@ -20,7 +20,7 @@ import dev.reviewbot.shared.failure.Dependency;
 import dev.reviewbot.shared.failure.DependencyUnavailableException;
 import dev.reviewbot.shared.failure.FailureClass;
 
-/** The pipeline's Postgres calls (§7.1 steps 2, 2.5, 3, 6) park when the database is down (P1-4). */
+/** The pipeline's Postgres calls (§7.1 steps 2, 2.5, 3, 6, 12a) park when the database is down (P1-4). */
 class ReviewRepositoryOutageTest {
 
   private static final ReviewKey KEY = new ReviewKey(12345L, "acme/app", 17, "abc123", 1);
@@ -33,7 +33,8 @@ class ReviewRepositoryOutageTest {
         r -> r.countInFlight(12345L),
         r -> r.skip(KEY, Instant.EPOCH, FailureClass.PR_CLOSED),
         r -> r.skip(KEY, Instant.EPOCH, FailureClass.AUTHOR_NOT_PERMITTED),
-        r -> r.claim(CLAIM));
+        r -> r.claim(CLAIM),
+        r -> r.stampPostAttempt(42L));
   }
 
   @ParameterizedTest

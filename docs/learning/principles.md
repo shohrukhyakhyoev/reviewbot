@@ -16,7 +16,7 @@ entry in `docs/learning/ticket-notes.md`.
 | Exhaustive switch over a closed set (Java 21) | — | E1-0, E1-2 | 2 | yes: propose a registry entry |
 | Types that tell the truth (nullability) | — | E1-0 | 1 | — |
 | Actionable failure messages | — | E1-0, E1-1, E1-2, E4-2, E4-5, E5-2 | 6 | yes: propose a registry entry |
-| Comments match the code | — | E1-0, E1-1, E1-2, E3-1, E3-2, E4-2, E4-3, E4-4, E4-5 | 9 | yes: propose a registry entry |
+| Comments match the code | — | E1-0, E1-1, E1-2, E3-1, E3-2, E4-2, E4-3, E4-4, E4-5, E5-7 | 10 | yes: propose a registry entry |
 | Fail fast on malformed input | — | E1-0, E1-1, E1-4, E4-0, E4-3, E5-2 | 6 | yes: propose a registry entry |
 | Canonical form (parse inverts render exactly) | — | E1-1 | 1 | — |
 | DRY (one place for the key format) | — | E1-1 | 1 | — |
@@ -27,7 +27,7 @@ entry in `docs/learning/ticket-notes.md`.
 | Types that tell the truth (closed set, not strings) | — | E1-2, E3-1, E5-3 | 3 | yes: propose a registry entry |
 | Optional never as a field or parameter | — | E1-2 | 1 | — |
 | §7.1 breaker open ⇒ BREAKER_PARKED with frozen counters (§11.2) | circuit-breaker | E1-2 | 1 | — |
-| Names that say intent | — | E1-2, E1-4, E3-0, E3-3, E4-4, E4-5, E5-0 | 7 | yes: propose a registry entry |
+| Names that say intent | — | E1-2, E1-4, E3-0, E3-3, E4-4, E4-5, E5-0, E5-7 | 8 | yes: propose a registry entry |
 | DRY | — | E1-2, E4-2, E5-2 | 3 | yes: propose a registry entry |
 | §10.1 route by kind first (I5 catch-all classifies correctly) | circuit-breaker | E1-2 | 1 | — |
 | YAGNI | — | E1-2, E4-2, E4-3, E4-5 | 4 | yes: propose a registry entry |
@@ -111,3 +111,4 @@ entry in `docs/learning/ticket-notes.md`.
 | Explicit contracts (every outcome a seam can now receive is in its contract) | — | E5-6 | 1 | — |
 | Fail fast on malformed input (an absent field is not an empty answer) | — | E5-6 | 1 | — |
 | Explicit contracts (a public method states what it is unsafe for) | — | E5-6 | 1 | — |
+| DRY (one definition of the body layout) | — | E5-7 | 1 | — |

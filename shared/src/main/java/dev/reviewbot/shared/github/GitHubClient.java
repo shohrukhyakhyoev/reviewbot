@@ -1,7 +1,9 @@
 package dev.reviewbot.shared.github;
 
+import java.net.ConnectException;
 import java.net.URI;
 import java.net.URLEncoder;
+import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpHeaders;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -17,8 +19,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import dev.reviewbot.shared.config.ReviewbotProperties;
 import dev.reviewbot.shared.failure.FailureClass;
+import dev.reviewbot.shared.failure.ProviderError;
 import dev.reviewbot.shared.failure.ReviewFailureException;
 import dev.reviewbot.shared.failure.TerminalReviewException;
+import dev.reviewbot.shared.failure.TransientReviewException;
 import dev.reviewbot.shared.keys.PrKey;
 import dev.reviewbot.shared.provider.CallDecorator;
 import dev.reviewbot.shared.review.Diff;
@@ -162,7 +166,7 @@ public final class GitHubClient implements AutoCloseable {
     InstallationToken token = tokens.get(installationId);
     InstallationToken renewed;
     try {
-      return http.send(method, uri, token.value(), body, onAnswer);
+      return sendOnce(method, uri, token.value(), body, onAnswer);
     } catch (ReviewFailureException e) {
       if (!mayBeStaleToken(e)) {
         throw e;
@@ -173,7 +177,33 @@ public final class GitHubClient implements AutoCloseable {
               ? tokens.replaceRejected(installationId, token)
               : tokens.renewSuspect(installationId, token);
     }
-    return http.send(method, uri, renewed.value(), body, onAnswer);
+    return sendOnce(method, uri, renewed.value(), body, onAnswer);
+  }
+
+  // §7.1 12c: once a POST may have reached GitHub, a lost answer leaves unknown whether the review
+  // exists. Only a refused or never-connected request is known to have created nothing.
+  private GitHubHttp.Response sendOnce(
+      String method, URI uri, String bearer, String body, Consumer<HttpHeaders> onAnswer) {
+    try {
+      return http.send(method, uri, bearer, body, onAnswer);
+    } catch (ReviewFailureException e) {
+      if ("POST".equals(method) && mayHaveArrived(e)) {
+        throw new TransientReviewException(
+            FailureClass.AMBIGUOUS_POST,
+            "GitHub " + method + " sent, answer lost",
+            e.getCause(),
+            e.providerError().orElse(null));
+      }
+      throw e;
+    }
+  }
+
+  private static boolean mayHaveArrived(ReviewFailureException e) {
+    return e.providerError()
+        .filter(error -> error.status() == ProviderError.NO_RESPONSE)
+        .map(error -> !(error.cause() instanceof ConnectException
+            || error.cause() instanceof HttpConnectTimeoutException))
+        .orElse(false);
   }
 
   private static boolean mayBeStaleToken(ReviewFailureException e) {
