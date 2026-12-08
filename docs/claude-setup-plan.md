@@ -586,3 +586,39 @@ through the ticket, mistakes mine etc, so when I read I can recap the work."
   25-minute target gains 10–15 minutes of reading, mostly inside the CI wait. (3) "Never a lesson on details": a detail
   gets one recap line when it was the human's mistake. Correctness rules, the question budget and the review rounds are
   unchanged.
+
+## Amendment 12 (2026-12-08): the lesson opens every ticket; specific questions, never "how would you build it?"
+
+Requested by the human (E5-8 start): "i have configured u to firstly always give such long, detailed, intuition based
+explanation for pair ticket immediately … i told u give me specific questions so that once i answer that would be my
+idea of how i build … i am new in system design how do i know how to build it?"
+
+- **Evidence:** both preferences were saved as memories (intuition-first, 2026-11-20 → 2026-12-08, four repeats;
+  specific questions, 2026-12-05 E5-5, and amendment 8 for teach-back), but `/ticket` §2 still said "≤ 25 lines" and
+  pair.md §1 "one question in four parts … then how you'd build it". On E5-8 the template won: a short picture and the
+  generic question; the in-depth lesson came only after the human invoked a separate skill.
+- **Now:** `/ticket` §2 opens with the in-depth story-first lesson (no line cap); the Pair/Own opening is 4–6 specific
+  numbered questions, asked one per message (the human, same day: "ask questions one by one"), covering problem + name, options, choice, failure and next steps; "idk" on one → Claude explains
+  it (pair.md §1, CLAUDE.md learning loop).
+- **Loosens:** (1) options may now appear inside a specific question before the human's attempt (amendment 10 said
+  never); the trade-offs and the choice stay the human's. (2) The question list shows which decisions exist, so the
+  human no longer has to find the decision points alone. (3) pair.md's "idk → one more scenario" is gone (it already
+  conflicted with the 2026-12-05 memory). Cost: a longer first message, ~5–10 min more reading.
+- **Added the same day (E5-8):** `/ticket` prepare reads the dependency tickets' worklogs; anything the human already answered there is never asked again. Evidence: E5-8's Q1–Q5 repeated E5-7's "Lost reply", stamp-before-POST, look-only-when-stamped, copied-marker and not-found answers; the human: "we have thousands times discussed it … I wasted 1 h". Tightens; loosens nothing.
+
+## Amendment 13 (2026-12-08): builds and tidies run in background subagents
+
+Requested by the human (E5-8): "run shared build in subagent with sonnet model first to save token secondly so i can
+continue chatting with u? even that tidier … also in subagent? but ofc tidies must be model of main chat so … opus."
+
+- **Evidence:** on E5-8 the module build (~2 min) and its 2 500-line log ran in the main chat, blocking the human and
+  filling the Opus context; the per-step tidy was also done inline.
+- **Now:** new agent `.claude/agents/build-runner.md` (Sonnet, Bash + Read, never edits) runs module and full builds
+  in the background and reports ≤ 10 verbatim lines; `/ticket` §3.5 and `/close` step 1 use it. The per-step tidy
+  (pair.md "Done") goes to the existing `code-tidier` (Opus) in the background, scoped to the finished method.
+  Quick runs stay inline.
+- **Loosens:** (1) the build result reaches the main chat as a Sonnet summary, not the raw log; kept safe by verbatim
+  failing-test lines, the main chat reading `target/verify.log` on any failure, and the agent never fixing or
+  judging. (2) A background tidy and the human's next edit could touch the same file: hand over the next step only
+  if it lives in another file. Nothing about tests, reviews or correctness changes.
+

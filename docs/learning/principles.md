@@ -27,17 +27,17 @@ entry in `docs/learning/ticket-notes.md`.
 | Types that tell the truth (closed set, not strings) | — | E1-2, E3-1, E5-3 | 3 | yes: propose a registry entry |
 | Optional never as a field or parameter | — | E1-2 | 1 | — |
 | §7.1 breaker open ⇒ BREAKER_PARKED with frozen counters (§11.2) | circuit-breaker | E1-2 | 1 | — |
-| Names that say intent | — | E1-2, E1-4, E3-0, E3-3, E4-4, E4-5, E5-0, E5-7 | 8 | yes: propose a registry entry |
+| Names that say intent | — | E1-2, E1-4, E3-0, E3-3, E4-4, E4-5, E5-0, E5-7, E5-8 | 9 | yes: propose a registry entry |
 | DRY | — | E1-2, E4-2, E5-2 | 3 | yes: propose a registry entry |
 | §10.1 route by kind first (I5 catch-all classifies correctly) | circuit-breaker | E1-2 | 1 | — |
 | YAGNI | — | E1-2, E4-2, E4-3, E4-5 | 4 | yes: propose a registry entry |
-| Acceptance criteria met as written | — | E1-4, E4-2, E4-3, E4-4, E5-2 | 5 | yes: propose a registry entry |
+| Acceptance criteria met as written | — | E1-4, E4-2, E4-3, E4-4, E5-2, E5-8 | 6 | yes: propose a registry entry |
 | Comments for the non-obvious why (CLAUDE.md rule 6) | — | E1-4, E3-3, E4-0 | 3 | yes: propose a registry entry |
 | Precise exception types (one contract per package) | — | E1-4 | 1 | — |
 | One behaviour per test, in the test class named for it | — | E1-4 | 1 | — |
-| Bound untrusted input at the trust boundary | — | E3-0 | 1 | — |
+| Bound untrusted input at the trust boundary | — | E3-0, E5-8 | 2 | yes: propose a registry entry |
 | Encapsulation (least visibility) | — | E3-0 | 1 | — |
-| A test must fail when the property breaks | — | E3-0, E3-2, E4-0, E4-1, E4-2, E4-3, E4-4, E4-5, E5-0, E5-2 | 10 | yes: propose a registry entry |
+| A test must fail when the property breaks | — | E3-0, E3-2, E4-0, E4-1, E4-2, E4-3, E4-4, E4-5, E5-0, E5-2, E5-8 | 11 | yes: propose a registry entry |
 | ISP (depend only on what you use) and acyclic package dependencies | solid | E3-0 | 1 | — |
 | Consistency (one vocabulary per method) | — | E3-0, E4-4 | 2 | yes: propose a registry entry |
 | Design for extension or prohibit it | — | E3-0 | 1 | — |
@@ -71,7 +71,7 @@ entry in `docs/learning/ticket-notes.md`.
 | Explicit contracts (no hidden lifecycle dependency) | bean-lifecycle | E4-3 | 1 | — |
 | Explicit contracts (KafkaConsumer.close re-enters the rebalance listener) | kafka | E4-4 | 1 | — |
 | Explicit contracts (a derived time bound covers every path) | bean-lifecycle | E4-4, E5-2 | 2 | yes: append to `bean-lifecycle` |
-| Types that tell the truth | — | E4-4 | 1 | — |
+| Types that tell the truth | — | E4-4, E5-8 | 2 | yes: propose a registry entry |
 | I7 zombie progress is never committed (the coordinator's rejection is backstop only) | kafka | E4-4 | 1 | — |
 | I7 zombie completions still release the permit (I4) | kafka | E4-5 | 1 | — |
 | Tests without sleeps or real time (no hidden timing assumption) | — | E4-5, E5-0 | 2 | yes: propose a registry entry |

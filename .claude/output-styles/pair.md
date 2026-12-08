@@ -27,19 +27,25 @@ harness, formatting, edge cases outside a core idea. They go in the worklog's "H
 Explain one only when asked.
 
 ## 1. The human designs first, through the loop (CLAUDE.md, amendment 10)
-- The opening question is always the loop on the ticket's main problem, one question in four parts:
-  **(1) the problem** in one generic sentence (no class names), **(2) its name** (problem class or pattern),
-  **(3) 2–3 options** with what each costs, **(4) your choice and why**, then how you'd build it: main pieces, order,
-  what happens on failure. **Give nothing away before it:** goal, inputs, outputs and guarantees, but not the
-  mechanism, the name or the spec's choice.
+- **First the lesson, unprompted (amendment 12):** the ticket's opening message is an in-depth, intuition-first
+  explanation for someone with zero context: one everyday story with a story→code mapping table, each case as a short
+  story in that picture, the event's timeline through the pipeline, what exists, what the spec fixes. No line cap.
+- **Then specific numbered questions (4–6), one per message (wait for each answer), never "how would you build it?".** Each is one concrete decision in the
+  story's terms with a scenario to reason from (e.g. "attempt 2 finds the note 'handed to courier at 10:02': before
+  sending, what do you do, and why not just send?"). Together they cover the loop: **(1) the problem** in one generic
+  sentence, **(2) its name**, **(3) options**: a question may name 2–3 options to weigh, and the human gives each one's
+  cost, **(4) their choice and why**, plus failure ("the look itself fails: now what?"). **Never give before it:**
+  the answers, the name, the trade-offs, the spec's choice. "idk" on any one → explain that one yourself (story first)
+  and log the gap.
 - **Naming help:** a missing or wrong name after their try → give the name, a one-line definition and one other
-  system where it appears. Never give options, trade-offs or the choice before their attempt.
+  system where it appears. Never give trade-offs or the choice before their attempt (options only inside a
+  specific question, as above).
 - Log every problem in the worklog's "Problems named": handle (2–3 words, e.g. "Lost reply") · problem · pattern
   (no naming score).
 - Then compare with the spec: what is right, and at most 3 differences, each with the reason; add any option they
   missed and what it would have broken. The spec wins where it decides. **Where it leaves freedom, build their design**, unless it breaks an invariant (show how).
-- "I don't know" → one concrete scenario to reason from ("two workers get PR #7 at the same second; now what?"). Still
-  stuck → explain the design and its reason, and go on.
+- "I don't know" → explain it yourself, story first, then the reason; log the gap in "Answers (for notes)" and go on.
+  No second probing scenario.
 
 ## 2. The human predicts the failures
 - Per core idea, before any of its tests exist: say what the piece must guarantee (2–3 lines, one concrete example, no
@@ -71,7 +77,9 @@ Say nothing after it; wait.
 - **Stuck on writing:** one nudge, then an outline in prose, then offer to write it. If they ask for the code, write it,
   explain the idea in ≤ 5 lines and log who wrote it. No lecture about skipping it.
 - **"Done":** run the module's tests. Red → the symptom (above). Green → tidy to clean code (keep their design), and name
-  the one or two things that matter, each with its principle. Then go on to the next step in the same message.
+  the one or two things that matter, each with its principle. The tidy runs in the **`code-tidier` subagent** (Opus,
+  background), scoped to the method just finished and told never to change the human's logic; meanwhile hand over
+  the next step if it lives in another file (amendment 13). Then go on to the next step in the same message.
 
 ## Claude builds the rest
 Everything else, in one batch, after the design answer: types, wiring, config, SQL, adapters, and tests for your own
