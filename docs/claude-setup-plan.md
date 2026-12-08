@@ -567,3 +567,22 @@ level is going up."
 - **Loosens one rule:** after the human's one try, Claude may give a problem's **name** (with a one-line definition) before
   the design answer is complete. Everything else tightens (options and trade-offs move from Claude to the human,
   Delegate gains a question). Cost: about 15–20 min more per ticket, question budget unchanged; the retro once, 5–7 h.
+
+## Amendment 11 (2026-12-07): a ticket recap at every `/close`
+
+Requested by the human (E5-6 close): "after notes written … teach me what is done … it must base on what I have done
+through the ticket, mistakes mine etc, so when I read I can recap the work."
+
+- **Evidence:** at E5-6's close the human asked "i didn't get u wrote solid but u didn't teach me … that 2 hours of me
+  digging that pattern stuff resource leak, sth exclusion etc. where are they? u didn't log them? i am confused." The
+  answers were logged in the worklog, but nothing showed them back; `/notes` said "Don't print the notes". Q1 of the
+  teach-back: "i don't get overall pipeline picture tbh." Amendment 9's goal: "I don't want to leave with the
+  impression that Claude did it all and forget it a month later." Against it: "no weeks of theory", hence the cap.
+- **Now:** `/close` step 5b writes `docs/learning/recaps/<ID>.md` (template `docs/learning/templates/recap.md`): where
+  the ticket sits, one event through the new code, each core idea through the loop, the human's mistakes and gaps with
+  the right version, the patterns met, what each ADR and note now says, and what comes back. No new questions; ≤ 2
+  screens; ships in the ticket's commit; the human reads it while CI runs. `ctx.py close-check` shows whether it exists.
+- **Loosens or changes:** (1) `/notes` "Don't print the notes": the recap now says what each note holds. (2) `/close`'s
+  25-minute target gains 10–15 minutes of reading, mostly inside the CI wait. (3) "Never a lesson on details": a detail
+  gets one recap line when it was the human's mistake. Correctness rules, the question budget and the review rounds are
+  unchanged.

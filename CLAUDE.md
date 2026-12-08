@@ -53,14 +53,14 @@ produces each step; Claude pushes back until the trade-offs are real. **Problem:
 names. **Name:** the problem class or pattern; the human tries first, and after one try Claude may give the name, a
 one-line definition and one other place it appears (vocabulary, not reasoning). **Options, trade-offs, choice,
 transfer** are never given before the human's attempt. Where the spec already decided, the steps become "what else
-could it have been, and what would each break here?". Log each problem in the worklog's "Problems named" with
-whether the human named it unaided; `/close` records `named: k/n`. Notes are pattern pages, one per problem class
+could it have been, and what would each break here?". Log each problem in the worklog's "Problems named" (problem ·
+name); no naming score is kept or shown (the human, 2026-12-08). Notes are pattern pages, one per problem class
 (`docs/learning/templates/pattern-note.md`).
 **Changing this setup:** check the change against this goal and the worklog history before building it, and report
 every rule it loosens.
 
 Session loop: SessionStart injects the current ticket, mode and worklog → `/ticket` → work → `/close`, which runs the
-review, the teach-back, the notes and the merge. `/handoff` only when stopping mid-ticket. `/review-mine`, `/notes`,
+review, the teach-back, the notes, the recap (`docs/learning/recaps/<ID>.md`) and the merge. `/handoff` only when stopping mid-ticket. `/review-mine`, `/notes`,
 `/tidy` and `/hint` are optional extras. `/retro` runs the retro on finished tickets (`docs/learning/retro.md`). Build check: `python scripts/claude/verify.py` (full log in `target/`); inner loop:
 `verify.py quick <module> <TestClass>` (~40 s, hung tests killed at 60 s).
 
