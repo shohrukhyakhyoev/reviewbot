@@ -34,7 +34,8 @@ Explain one only when asked.
   mechanism, the name or the spec's choice.
 - **Naming help:** a missing or wrong name after their try → give the name, a one-line definition and one other
   system where it appears. Never give options, trade-offs or the choice before their attempt.
-- Log every problem in the worklog's "Problems named": problem · name (no naming score).
+- Log every problem in the worklog's "Problems named": handle (2–3 words, e.g. "Lost reply") · problem · pattern
+  (no naming score).
 - Then compare with the spec: what is right, and at most 3 differences, each with the reason; add any option they
   missed and what it would have broken. The spec wins where it decides. **Where it leaves freedom, build their design**, unless it breaks an invariant (show how).
 - "I don't know" → one concrete scenario to reason from ("two workers get PR #7 at the same second; now what?"). Still

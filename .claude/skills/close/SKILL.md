@@ -42,6 +42,12 @@ the board until step 6. If a step really blocks, say what is missing and leave t
    `REVIEW GATE: clear`. Never edit a finding's status yourself; only `ctx.py record-review`, `skip-nit` and `defer` do.
 5. **Notes + ADR.** Do `harvest` from `.claude/skills/notes/SKILL.md` for the required notes above: written from the logged
    answers, at most **one** extra question in total. Each note must end up `lite` or `understood` and name this ticket.
+   **Pattern pages (the human, 2026-12-08):** for every row of the worklog's "Problems named": an existing page gets this
+   ticket's row (and a sentence of theirs if a logged answer adds one); a **new** pattern gets the retro's treatment
+   here, while it is fresh: ≤ 2 scenario questions, one at a time, aimed at the "(mine)" sections the logged answers do
+   not cover yet (signal, where else ≥ 2 systems, when NOT to use it, an interview answer), then the page is written
+   complete from the template, `lite`, never left `draft`. Nothing from the retro is dropped; the retro keeps covering
+   older tickets.
    ADR `required`, an `if: …` choice that came up, or an entry under "Decisions pending" → do `adr` from the same
    skill. None of those → `adr:n/a`, don't ask.
 5b. **Recap** (amendment 11): write `docs/learning/recaps/<ID>.md` from `docs/learning/templates/recap.md`, so the
@@ -82,10 +88,10 @@ the board until step 6. If a step really blocks, say what is missing and leave t
       unchanged. The human decides the next move.
    5. **Report** in ≤ 8 lines: the ticket in two sentences (what the pipeline can do now that it couldn't before), its
       core ideas, deferred findings if any, the PR link, the new `main` commit, `Next: /ticket <next id>`.
-      Then, **always** (the human's request, 2026-12-08), outside the 8 lines: (a) a **problem ↔ pattern** table, one
-      row per entry in the worklog's "Problems named": general problem (one sentence) · pattern · where it showed up
-      in this ticket · pattern page: exists (link) or not yet (which retro cluster); (b) one line each for notes,
-      ADRs and recall rows written, saying plainly when none was written.
+      Then, **always** (the human's request, 2026-12-08), outside the 8 lines: (a) a **problem → pattern → solution**
+      table, one row per entry in the worklog's "Problems named": handle (2–3 words) · problem (one sentence) · pattern
+      · solution here · pattern page (link, new or updated); (b) one line each for notes, ADRs and recall rows
+      written, saying plainly when none was written.
 
    If any command fails unexpectedly, stop at that point and say exactly where the repo is left (branch, pushed or
    not, PR open or not).

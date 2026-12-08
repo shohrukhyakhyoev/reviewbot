@@ -421,9 +421,9 @@ updated: {date}
 
 ## Core ideas (S 1 · M 2 · L 3: idea → the method the human writes)
 
-## Problems named (amendment 10: problem · name; no naming score)
-| Problem (generic) | Name |
-|---|---|
+## Problems named (amendment 10: handle · problem · pattern; no naming score)
+| Handle (2–3 words) | Problem (generic) | Pattern |
+|---|---|---|
 
 ## Answers (for notes) (the human's words, grammar polish only)
 
