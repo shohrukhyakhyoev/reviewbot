@@ -12,15 +12,15 @@ ticket. Run with `/retro`; each session resumes from this file. Planned after E5
 - [ ] Notion: the "reviewbot map" page (the pipeline diagram, each box labelled with its pattern slugs).
 
 ## Clusters (one session each, ~45–60 min; the human explains, Claude asks ≤ 2 scenario questions per problem)
-| # | Cluster | Tickets | Candidate patterns | Done | Named unaided |
-|---|---|---|---|---|---|
-| 1 | Duplicates and idempotency | E3-2, E5-0, E5-2, E5-4 | `idempotent-consumer`, `caching-strategies`, `sql-upsert-constraints` | [ ] | |
-| 2 | Ordering, parallelism, backpressure | E4-0 … E4-5 | `arch-parallel-consumer`, `backpressure`, `concurrency-semaphore`, `jvm-virtual-threads` | [ ] | |
-| 3 | Mutual exclusion and resource scope | E4-2, E5-2, E5-5 | `execute-around`, `distributed-lock-fencing`, `check-then-act`, `one-owner-per-side-effect` (+ `concurrency-chm-compute`, `concurrency-monitors-locks` as transfer) | [x] 2026-12-07 | 2/5 (zombie, check-then-act) |
-| 4 | Failure handling | E1-2, E1-3, E3-3, E5-1, E5-3, E5-4, E5-5 | `retry-dlq-topology`, `outbox-vs-produce-first`, `circuit-breaker`, `fail-fast` | [ ] | |
-| 5 | Data and state | E2-3, E5-0, E5-4 | `sql-upsert-constraints`, `gof-state`, `caching-levels` | [ ] | |
-| 6 | Code design and Spring | E1-0 … E1-5, E4-3 | `solid`, `gof-*`, `di-ioc`, `bean-lifecycle`, `concurrency-thread-confinement`, `concurrency-jmm-volatile` | [ ] | |
-| 7 | Edges: security and APIs | E3-0, E3-1, E3-3, E5-1, E5-3 | `authn-vs-authz`, `jwt`, `hashing-vs-encryption`, `untrusted-input-fencing`, `rest-principles`, `webhook-vs-websocket-webjob`, `arch-message-vs-event` | [ ] | |
+| # | Cluster | Tickets | Candidate patterns | Done |
+|---|---|---|---|---|
+| 1 | Duplicates and idempotency | E3-2, E5-0, E5-2, E5-4 | `idempotent-consumer`, `caching-strategies`, `sql-upsert-constraints` | [x] 2026-12-08 |
+| 2 | Ordering, parallelism, backpressure | E4-0 … E4-5 | `arch-parallel-consumer`, `backpressure`, `concurrency-semaphore`, `jvm-virtual-threads` | [ ] |
+| 3 | Mutual exclusion and resource scope | E4-2, E5-2, E5-5 | `execute-around`, `distributed-lock-fencing`, `check-then-act`, `one-owner-per-side-effect` (+ `concurrency-chm-compute`, `concurrency-monitors-locks` as transfer) | [x] 2026-12-07 |
+| 4 | Failure handling | E1-2, E1-3, E3-3, E5-1, E5-3, E5-4, E5-5 | `retry-dlq-topology`, `outbox-vs-produce-first`, `circuit-breaker`, `fail-fast` | [ ] |
+| 5 | Data and state | E2-3, E5-0, E5-4 | `sql-upsert-constraints`, `gof-state`, `caching-levels` | [ ] |
+| 6 | Code design and Spring | E1-0 … E1-5, E4-3 | `solid`, `gof-*`, `di-ioc`, `bean-lifecycle`, `concurrency-thread-confinement`, `concurrency-jmm-volatile` | [ ] |
+| 7 | Edges: security and APIs | E3-0, E3-1, E3-3, E5-1, E5-3 | `authn-vs-authz`, `jwt`, `hashing-vs-encryption`, `untrusted-input-fencing`, `rest-principles`, `webhook-vs-websocket-webjob`, `arch-message-vs-event` | [ ] |
 
 ## Inventory (Claude fills in session 0)
 | Ticket | Problem (generic) | Pattern slug | Spec § / ADR | Cluster |
@@ -70,7 +70,7 @@ cluster. Merge: `arch-failure-pipeline` (draft) → `retry-dlq-topology` (cluste
 `one-owner-per-side-effect` (cluster 3), `idempotent-consumer` (1), `fail-fast`, `retry-dlq-topology`,
 `outbox-vs-produce-first` (4), `backpressure` (2). Registry gets `one-owner-per-side-effect` and `fail-fast`.
 
-## Next session (the human's plan, 2026-12-07; session 0 + cluster 3 done the same day, resume at cluster 1 problem 1, then the "reviewbot map" page)
+## Next session (the human's plan, 2026-12-07; session 0 + cluster 3 done 2026-12-07, cluster 1 done 2026-12-08; still open: the "reviewbot map" page, then E5-7)
 Interleaved with tickets (the human's choice; the original plan ran all 7 clusters before E5-7). In a fresh session:
 1. Session 0 (Claude, silent): the inventory table and the cluster list.
 2. Cluster 3: write `execute-around`, `distributed-lock-fencing` and the one-owner-per-side-effect page from the E5-5
@@ -90,4 +90,5 @@ Remaining clusters, each just before the ticket that builds on it (so none slips
 ## Log (one line per session: date, cluster, pages written, gaps found)
 - 2026-12-07 — cluster 3 mostly answered in E5-6's worked example (E5-5 problems 1–4: execute-around, distributed mutual exclusion, zombie/fencing, outcome hand-off); answers in `.claude/worklog/E5-6.md` "Answers (for notes)". The retro writes those pages from them; ask only what is missing.
 - 2026-12-07 — session 0 done (inventory: 38 problems / 25 tickets; 2 new registry slugs `one-owner-per-side-effect`, `fail-fast`; drafts merge plan). "reviewbot map" Notion page NOT done (next `/retro`). Cluster 3 done: pages `execute-around`, `distributed-lock-fencing`, `check-then-act`, `one-owner-per-side-effect` (all `lite`); D12 duplicate removed, D17 added. Gaps: local vs distributed lock mixed up; `synchronized`/`AtomicInteger`/`volatile` thought to span servers; OCC vs one-statement conditional update unclear (explained with `reclaim`); step-1 marker thought to keep duplicates out of Kafka (D1 again → cluster 1); no transfer for one-owner (refunds given). Asked well: why v1 writes no POSTING (status CAS alone is half of §13.3). Stopped before cluster 1: problem 1 (D1 scenario: `d-77` twice, a Kafka redelivery, `d-91` an hour later for the same SHA) was posed, not answered; resume there with the loop (problem → name).
-- 2026-12-07 (after stop) — the human asked: fence in v1? (no: frequency x damage vs fix cost, §13.4; billing would build it), guard vs effect (claim at t0, post at t3), idempotency = property, patterns achieve it. Claude gave the 7-row "what to use when" ladder (shape → own-DB conditional write → target key → marker + reconcile → lock saves cost → lease + fence → early filters). Cluster 1: the human rebuilds that ladder in their own words for `idempotent-consumer`; it was told, so it does not count as named unaided.
+- 2026-12-07 (after stop) — the human asked: fence in v1? (no: frequency x damage vs fix cost, §13.4; billing would build it), guard vs effect (claim at t0, post at t3), idempotency = property, patterns achieve it. Claude gave the 7-row "what to use when" ladder (shape → own-DB conditional write → target key → marker + reconcile → lock saves cost → lease + fence → early filters). Cluster 1: the human rebuilds that ladder in their own words for `idempotent-consumer`.
+- 2026-12-08 — cluster 1 done (3 problems: at-least-once → idempotent consumer; cache never decides alone + fail-open vs fail-closed; the "done" record means the effect, not the decision, P1-1). Pages: `idempotent-consumer` (draft → lite, ladder in the human's words), `caching-strategies` (+ fail-open/closed section, Problem and Kind set). Design-defense: D18 added (problems 1 and 3 already had D1, D14, D10). Gaps: timeout thought the only redelivery cause (consumer crash and same-meaning `d-91` missed); lock thought to stop a sequential double post; v1's `post_attempted_at` guard unknown; superseded thought stored as `SKIPPED` and needing replay. Asked well: why not CAS `post_attempted_at` before posting (→ crashed vs slow, the fence). Spec gap re-seen: §5.1 lists `SKIPPED` as final, ADR 0005 restarts it. Setup change (the human): no naming score anywhere (CLAUDE.md, `/close`, `/retro`, pair.md, recap template, worklog template); names still asked.

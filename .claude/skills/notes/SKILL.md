@@ -55,7 +55,7 @@ For each required note:
    no mangled markup, "Where it shows up" names the ticket with a file:line you opened. Put file names such as
    `CLAUDE.md` in backticks (Notion turns a bare one into a broken link); write table headers as "Code location
    (file, line)", not "file:line". Notion unreachable → the inbox file.
-6. Report one line per note. Don't print the notes.
+6. Report one line per note. Don't print the notes here; `/close`'s recap (step 5b) says what each note now holds.
 
 ## `adr <title>`
 Only for an architecture or backend choice the human made between ≥ 2 real options. **≤ 30 lines**, from

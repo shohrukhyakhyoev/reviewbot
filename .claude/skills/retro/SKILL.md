@@ -24,6 +24,6 @@ Follow CLAUDE.md "The learning loop" and the pattern template `docs/learning/tem
 3. **After each problem:** write or rewrite the Notion pattern page (`/notes` rules: their sections polished only,
    missed options as `(Claude, missed)` rows, Claude's sections ≤ 4 lines, file:line opened). Set Problem and Kind.
    Status `lite` only when every section is filled. Add ≤ 1 design-defense row per problem.
-4. **End of session:** tick the cluster, fill "Named unaided" (k/n), add one Log line (pages written, gaps found).
+4. **End of session:** tick the cluster, add one Log line (pages written, gaps found).
    Stopping mid-cluster → note where in the Log line; the next `/retro` resumes there.
 5. Budget: ~45–60 min of the human's time per cluster. Over it → stop at a problem boundary and log.

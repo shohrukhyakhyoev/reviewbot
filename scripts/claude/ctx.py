@@ -421,9 +421,9 @@ updated: {date}
 
 ## Core ideas (S 1 · M 2 · L 3: idea → the method the human writes)
 
-## Problems named (amendment 10: problem · name · named unaided? yes / after hint / no)
-| Problem (generic) | Name | Unaided? |
-|---|---|---|
+## Problems named (amendment 10: problem · name; no naming score)
+| Problem (generic) | Name |
+|---|---|
 
 ## Answers (for notes) (the human's words, grammar polish only)
 
@@ -876,6 +876,8 @@ def cmd_close_check(tid):
     print("\n".join(t["ac"]))
     print("\n## Required notes")
     print(notes_text(tid))
+    recap = ROOT / "docs" / "learning" / "recaps" / f"{tid}.md"
+    print(f"\n## Recap (step 5b): docs/learning/recaps/{tid}.md: {'exists' if recap.exists() else 'NOT YET WRITTEN'}")
 
 
 def cmd_check_all():

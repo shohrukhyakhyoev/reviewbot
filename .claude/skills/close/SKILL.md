@@ -9,7 +9,8 @@ disable-model-invocation: true
 
 ---
 
-Target: **25 minutes of the human's time** (Delegate: 10). They answer the teach-back; you do the rest. Don't write PROGRESS.md or
+Target: **25 minutes of the human's time** (Delegate: 10), plus 10–15 minutes reading the recap while CI runs. They
+answer the teach-back; you do the rest. Don't write PROGRESS.md or
 the board until step 6. If a step really blocks, say what is missing and leave the ticket `wip`.
 
 1. **Build + acceptance criteria (silent).** `python scripts/claude/verify.py` must end in BUILD SUCCESS with the
@@ -43,11 +44,16 @@ the board until step 6. If a step really blocks, say what is missing and leave t
    answers, at most **one** extra question in total. Each note must end up `lite` or `understood` and name this ticket.
    ADR `required`, an `if: …` choice that came up, or an entry under "Decisions pending" → do `adr` from the same
    skill. None of those → `adr:n/a`, don't ask.
+5b. **Recap** (amendment 11): write `docs/learning/recaps/<ID>.md` from `docs/learning/templates/recap.md`, so the
+   human can re-read the ticket later and recap it. Sources: the worklog (answers, "Missed" lines, failing tests,
+   teach-back grades, problems named), the review findings in their code, the ADRs and notes just written, and the code
+   (real file:line). No new questions. **≤ 2 screens (~120 lines):** core ideas, their mistakes and what each note and
+   ADR now says; a detail appears only if it was their mistake. Their reasoning is quoted as theirs; your explanations
+   are marked `(Claude)`. It ships in step 7's commit.
 6. **Write** (don't show it first; the report in step 7 summarizes it):
    - `PROGRESS.md` › Completed (newest first), the template there, **≤ 10 lines**: what it does, not a diary. Include
      `- Hours: est <Est h> / actual <sum of worklog sessions; ask for one number if there is none>` and
-     `- Learning: [x] concept:<slug> (<link>) · [x] tech:<slug> · [x] adr:<NNNN or n/a> · teach-back: pass (<k>/<N>) · recall: <ID> <solid|ok|weak> · named: <unaided>/<problems>` (from the worklog's
-     "Problems named").
+     `- Learning: [x] concept:<slug> (<link>) · [x] tech:<slug> · [x] adr:<NNNN or n/a> · teach-back: pass (<k>/<N>) · recall: <ID> <solid|ok|weak>`.
      Update **Current state** (last, next from `python scripts/claude/ctx.py next`, build status). **Key decisions log:**
      only what would make a future ticket wrong if forgotten, ≤ 2 lines each. **Deferred / noticed:** one line per
      item, only if a future ticket must act on it.
@@ -71,8 +77,9 @@ the board until step 6. If a step really blocks, say what is missing and leave t
       > <short body: Built / Tests from the PROGRESS entry, plus any risk worth watching in CI>
 
       `N` = the number of consecutive green CI runs an acceptance criterion demands (e.g. "3 consecutive CI
-      runs"), else 1. The agent stops on red without merging; relay its report unchanged. The human decides
-      the next move.
+      runs"), else 1. Run it in the background and, while it runs, tell the human to read the recap
+      (`docs/learning/recaps/<ID>.md`, a clickable path). The agent stops on red without merging; relay its report
+      unchanged. The human decides the next move.
    5. **Report** in ≤ 8 lines: the ticket in two sentences (what the pipeline can do now that it couldn't before), its
       core ideas, deferred findings if any, the PR link, the new `main` commit, `Next: /ticket <next id>`.
 
