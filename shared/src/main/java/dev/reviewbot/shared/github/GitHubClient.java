@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -44,6 +45,7 @@ public final class GitHubClient implements AutoCloseable {
       Pattern.compile("(?i);\\s*rel\\s*=\\s*(?:\"([^\"]*)\"|([^\\s;,]+))");
 
   private final GitHubHttp http;
+  private final AppJwtSigner appSigner;
   private final InstallationTokenCache tokens;
   private final GitHubMetrics metrics;
 
@@ -56,7 +58,8 @@ public final class GitHubClient implements AutoCloseable {
       GitHubMetrics metrics) {
     this.http =
         new GitHubHttp(baseUrl, timeouts.githubConnect(), timeouts.githubRead(), decorator, clock);
-    GitHubAppAuth auth = new GitHubAppAuth(http, new AppJwtSigner(credentials, clock), metrics);
+    this.appSigner = new AppJwtSigner(credentials, clock);
+    GitHubAppAuth auth = new GitHubAppAuth(http, appSigner, metrics);
     this.tokens = new InstallationTokenCache(auth::exchange, clock);
     this.metrics = metrics;
   }
@@ -110,17 +113,33 @@ public final class GitHubClient implements AutoCloseable {
     return GitHubJson.number(GitHubJson.read(response.body()), "/id");
   }
 
-  /** Every review on the PR, all pages, with its author for the bot filter. */
-  public List<PullRequestReview> listReviews(PrKey pr) {
+  /**
+   * The reviews {@code authorLogin} posted on the PR, read from every page. Anyone can post reviews,
+   * so other authors' bodies are dropped page by page instead of held: their count and size are
+   * not ours to bound.
+   */
+  public List<PullRequestReview> listReviewsBy(PrKey pr, String authorLogin) {
+    Objects.requireNonNull(authorLogin, "authorLogin");
     List<PullRequestReview> reviews = new ArrayList<>();
-    for (JsonNode review : listAll(pr.installationId(), pullPath(pr) + "/reviews")) {
-      reviews.add(
-          new PullRequestReview(
-              GitHubJson.number(review, "/id"),
-              GitHubJson.textOrEmpty(review, "/user/login"),
-              GitHubJson.textOrEmpty(review, "/body")));
-    }
+    forEachListed(
+        pr.installationId(),
+        pullPath(pr) + "/reviews",
+        review -> {
+          String login = GitHubJson.textOrEmpty(review, "/user/login");
+          if (authorLogin.equals(login)) {
+            reviews.add(
+                new PullRequestReview(
+                    GitHubJson.number(review, "/id"), login, GitHubJson.textOrEmpty(review, "/body")));
+          }
+        });
     return List.copyOf(reviews);
+  }
+
+  /** The App's own slug ({@code GET /app}, signed as the App): its bot user's login is slug + "[bot]". */
+  public String appSlug() {
+    GitHubHttp.Response response =
+        http.send("GET", http.uri("/app"), appSigner.sign(), null, headers -> {});
+    return GitHubJson.text(GitHubJson.read(response.body()), "/slug");
   }
 
   /** A login GitHub does not know (a bot, a deleted account) has no permission: NONE. */
@@ -212,8 +231,7 @@ public final class GitHubClient implements AutoCloseable {
   }
 
   /** Follows {@code rel="next"} to the last page: a partial list is a silently wrong answer. */
-  private List<JsonNode> listAll(long installationId, String path) {
-    List<JsonNode> items = new ArrayList<>();
+  private void forEachListed(long installationId, String path, Consumer<JsonNode> onItem) {
     URI page = http.uri(path + "?per_page=" + PAGE_SIZE);
     int pages = 0;
     while (page != null) {
@@ -222,10 +240,9 @@ public final class GitHubClient implements AutoCloseable {
             FailureClass.UNCLASSIFIED, "GitHub listing exceeds " + MAX_PAGES + " pages");
       }
       GitHubHttp.Response response = get(installationId, page);
-      GitHubJson.array(response.body()).forEach(items::add);
+      GitHubJson.array(response.body()).forEach(onItem);
       page = nextPage(response.headers());
     }
-    return items;
   }
 
   private URI nextPage(HttpHeaders headers) {

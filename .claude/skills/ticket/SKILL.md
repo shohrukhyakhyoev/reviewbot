@@ -16,12 +16,17 @@ Reading the spec is **your** job; don't send the human off to read sections.
 
 ## 1. Prepare (silent)
 - Read the code the ticket touches. Resolve unresolved references with `ctx.py grep`.
+- **Read the worklogs of the tickets it depends on** (`.claude/worklog/<dep>.md`: "Problems named", "Answers", teach-back). A problem, decision or case the human already answered there is never asked again: build on it ("in E5-7 you said …; what's new here is …") and ask only what is new (amendment 12).
 - `tickets/status.md`: State → `wip` (never touch the Mode cell).
 - Worklog: **Sub-steps** (≤ 8) and **Core ideas** (budget in `.claude/output-styles/pair.md`: S 1 · M 2 · L 3), each
   with the method the human will write. Cover a *new* required concept note with a core idea where it honestly fits.
 - **Resuming** (sub-steps already ticked): skip section 2. Say in ≤ 5 lines where we are and what is next, then do it.
 
-## 2. The big picture (first message, ≤ 25 lines, plain words, any jargon defined in one clause)
+## 2. The big picture (first message, unprompted: an in-depth lesson, no line cap, plain words, zero context assumed)
+0. **The story first (amendment 12):** one everyday story with a story→code mapping table; each case (the failure
+   this ticket closes, the second way to reach it) as a short story in that same picture; then the event's timeline
+   through our pipeline step by step; then a table of what already exists (class · what it does · ticket); then what
+   the spec fixes as constraints (not the solution). Any jargon gets a story equivalent first.
 1. **You are here:** this map, with `◄ HERE` on the part(s) this ticket builds. Keep the map identical every time.
    ```
    GitHub ─webhook─► gateway: HMAC → filter → delivery dedup → produce
@@ -40,11 +45,12 @@ Reading the spec is **your** job; don't send the human off to read sections.
    that gives the design away: then raise it in the comparison) · wrong output style or model (the human switches; you
    can't).
 
-**Pair:** end with the design question, the loop on the main problem (`.claude/output-styles/pair.md` §1): "**(1)** the
-problem in one generic sentence, **(2)** its name, **(3)** 2–3 options and what each costs, **(4)** your choice and why;
-then how you'd build it: main pieces, order, what happens on failure." Don't name the problem class, the core ideas,
-the traps, the mechanism or the spec's choice before they answer.
-**Own:** end with the same loop question, then section 3's. **Delegate:** add "How it works" in 3–5 steps and the plan
+**Pair:** end with the first of **4–6 specific numbered questions**, asked one per message (the next after each answer) (`.claude/output-styles/pair.md` §1), never "how would you
+build it?": each one concrete decision in the story's terms with a scenario to reason from. Together they cover the
+loop: the problem in one sentence + its name; options (a question may name 2–3 to weigh; the human gives each one's
+cost); their choice and why; what happens when a step fails; what happens next on each branch. Don't give the
+answers, the name, the trade-offs or the spec's choice before they answer. "idk" on one → explain it, story first.
+**Own:** end with the same specific questions, then section 3's. **Delegate:** add "How it works" in 3–5 steps and the plan
 with the loop filled in (problem · name · options · choice · why); end with one question: "which other option would
 you have picked, and what would it break here?".
 
@@ -64,7 +70,10 @@ you have picked, and what would it break here?".
      format/coverage, hung JVM killed after 60 s): one run after writing a core idea's red tests, one per "done".
      No scratch-copy reference solution to prove red tests; if the human's logic looks right and a test still
      fails, check the test first. `verify.py verify -pl <module> -am` once at the failure-path step; the full
-     build once, in `/close`.
+     build once, in `/close`. Module and full builds run in the **`build-runner` subagent** (Sonnet,
+     `run_in_background: true`) so the conversation goes on; don't touch `src/` while one runs (its result
+     would describe another tree); on a failure, read `target/verify.log` yourself before acting. Quick runs
+     stay inline: their result is the next step (amendment 13).
   6. When all green, end with: "Ready: `/close`".
 - **Delegate:** a plan in ≤ 8 lines (the loop filled in, see section 2), wait for the human's loop answer and go, implement with tests, `verify.py`, then a ≤ 10-line summary of
   what matters. Suggest `/code-review`, and `/security-review` for E3-0, E5-1, E5-3, E9-*.

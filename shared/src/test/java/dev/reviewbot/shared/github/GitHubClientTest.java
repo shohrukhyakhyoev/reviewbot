@@ -423,7 +423,7 @@ class GitHubClientTest {
   }
 
   @Test
-  void reviewsWalkEveryPageWithTheirAuthors() {
+  void reviewsWalkEveryPageAndKeepOnlyTheAuthorsOwn() {
     tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
     String first = PULL_PATH + "/reviews?per_page=100";
     String second = PULL_PATH + "/reviews?per_page=100&page=2";
@@ -440,13 +440,9 @@ class GitHubClientTest {
                     "[{\"id\":2,\"user\":{\"login\":\"reviewbot[bot]\"},\"body\":\"<!-- reviewbot -->\"},"
                         + "{\"id\":3,\"user\":null,\"body\":null}]")));
 
-    List<PullRequestReview> reviews = client.listReviews(PR);
+    List<PullRequestReview> reviews = client.listReviewsBy(PR, "reviewbot[bot]");
 
-    assertThat(reviews)
-        .containsExactly(
-            new PullRequestReview(1, "alice", "LGTM"),
-            new PullRequestReview(2, "reviewbot[bot]", "<!-- reviewbot -->"),
-            new PullRequestReview(3, "", ""));
+    assertThat(reviews).containsExactly(new PullRequestReview(2, "reviewbot[bot]", "<!-- reviewbot -->"));
     assertThat(catchThrowable(reviews::clear)).isInstanceOf(UnsupportedOperationException.class);
   }
 
@@ -459,7 +455,7 @@ class GitHubClientTest {
                 json(200, "[]")
                     .withHeader("Link", "<https://attacker.example/steal?page=2>; rel=\"next\"")));
 
-    assertThat(failure(() -> client.listReviews(PR)).failureClass())
+    assertThat(failure(() -> client.listReviewsBy(PR, "reviewbot[bot]")).failureClass())
         .isEqualTo(FailureClass.UNCLASSIFIED);
     GITHUB.verify(1, getRequestedFor(urlPathMatching(".*/reviews")));
   }
@@ -471,7 +467,7 @@ class GitHubClientTest {
         get(urlEqualTo(PULL_PATH + "/reviews?per_page=100"))
             .willReturn(json(200, "[]").withHeader("Link", "<http://bad host/x>; rel=\"next\"")));
 
-    assertThat(failure(() -> client.listReviews(PR)).failureClass())
+    assertThat(failure(() -> client.listReviewsBy(PR, "reviewbot[bot]")).failureClass())
         .isEqualTo(FailureClass.UNCLASSIFIED);
   }
 
@@ -481,7 +477,7 @@ class GitHubClientTest {
     String loop = PULL_PATH + "/reviews?per_page=100";
     GITHUB.stubFor(get(urlEqualTo(loop)).willReturn(json(200, "[]").withHeader("Link", link(loop, "next"))));
 
-    assertThat(failure(() -> client.listReviews(PR)).getMessage()).contains("exceeds 100 pages");
+    assertThat(failure(() -> client.listReviewsBy(PR, "reviewbot[bot]")).getMessage()).contains("exceeds 100 pages");
     GITHUB.verify(GitHubClient.MAX_PAGES, getRequestedFor(urlEqualTo(loop)));
   }
 
@@ -490,7 +486,7 @@ class GitHubClientTest {
     tokenIs(GITHUB, "ghs_acme", IN_ONE_HOUR);
     GITHUB.stubFor(get(urlEqualTo(PULL_PATH + "/reviews?per_page=100")).willReturn(json(200, "{}")));
 
-    assertThat(failure(() -> client.listReviews(PR)).failureClass())
+    assertThat(failure(() -> client.listReviewsBy(PR, "reviewbot[bot]")).failureClass())
         .isEqualTo(FailureClass.UNCLASSIFIED);
   }
 
@@ -665,7 +661,7 @@ class GitHubClientTest {
                     .withHeader("Link", "<" + GITHUB.baseUrl() + third + ">; REL=\"next last\"")));
     GITHUB.stubFor(get(urlEqualTo(third)).willReturn(json(200, "[]")));
 
-    client.listReviews(PR);
+    client.listReviewsBy(PR, "reviewbot[bot]");
 
     GITHUB.verify(1, getRequestedFor(urlEqualTo(third)));
   }
@@ -679,7 +675,7 @@ class GitHubClientTest {
                 json(200, "[]")
                     .withHeader("Link", "<" + GITHUB.baseUrl() + "/elsewhere>; rel=\"nextish\"")));
 
-    client.listReviews(PR);
+    client.listReviewsBy(PR, "reviewbot[bot]");
 
     GITHUB.verify(1, getRequestedFor(urlPathMatching(".*/reviews")));
   }
@@ -696,7 +692,7 @@ class GitHubClientTest {
         GitHubWireMock.client(
             GITHUB.baseUrl().replace("localhost", "LocalHost"), Duration.ofSeconds(10), clock, decorator, metrics);
 
-    assertThat(upper.listReviews(PR)).isEmpty();
+    assertThat(upper.listReviewsBy(PR, "reviewbot[bot]")).isEmpty();
     GITHUB.verify(1, getRequestedFor(urlEqualTo(second)));
   }
 

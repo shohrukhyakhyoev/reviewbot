@@ -13,8 +13,8 @@ Target: **25 minutes of the human's time** (Delegate: 10), plus 10–15 minutes 
 answer the teach-back; you do the rest. Don't write PROGRESS.md or
 the board until step 6. If a step really blocks, say what is missing and leave the ticket `wip`.
 
-1. **Build + acceptance criteria (silent).** `python scripts/claude/verify.py` must end in BUILD SUCCESS with the
-   coverage gate passing. Match every criterion above to evidence (test class#method, or a recorded manual check).
+1. **Build + acceptance criteria (silent).** `python scripts/claude/verify.py`, run by the `build-runner` subagent
+   (Sonnet, background; match the criteria meanwhile), must end in BUILD SUCCESS with the coverage gate passing. Match every criterion above to evidence (test class#method, or a recorded manual check).
    Missing evidence → write the test yourself (Pair/Delegate) and rerun; in Own, say which and stop. A criterion the
    code really fails is a bug: fix yours; one in the human's logic goes to them as a symptom. Report one line.
 2. **Review (Pair/Own), in the background.** No review at the current fingerprint → do steps 2–3 of
