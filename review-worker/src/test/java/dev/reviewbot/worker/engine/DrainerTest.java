@@ -2,7 +2,9 @@ package dev.reviewbot.worker.engine;
 
 import static dev.reviewbot.worker.engine.Committables.offsetsOf;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -18,17 +20,25 @@ import org.apache.kafka.common.TopicPartition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import dev.reviewbot.shared.config.ReviewbotProperties;
 import dev.reviewbot.shared.config.Topics;
 import dev.reviewbot.shared.failure.DeferReviewException;
 import dev.reviewbot.shared.failure.FailureClass;
 import dev.reviewbot.shared.failure.FailureClassifier;
 import dev.reviewbot.shared.failure.Outcome;
+import dev.reviewbot.shared.failure.TerminalReviewException;
 import dev.reviewbot.shared.keys.PrKey;
 import dev.reviewbot.shared.pipeline.HandledOutcome;
-import dev.reviewbot.shared.pipeline.OutcomeLabel;
+import dev.reviewbot.shared.pipeline.HopDecision;
+import dev.reviewbot.shared.pipeline.HopProduceException;
+import dev.reviewbot.shared.pipeline.HopProducer;
+import dev.reviewbot.shared.pipeline.LandingProducer;
 import dev.reviewbot.shared.pipeline.RecordingOutcomeMetrics;
+import dev.reviewbot.shared.pipeline.RetryDlqActions;
 import dev.reviewbot.shared.pipeline.ReviewResult;
+import dev.reviewbot.shared.pipeline.UnhandledFiling;
 import dev.reviewbot.shared.pipeline.UnhandledOutcome;
+import dev.reviewbot.shared.reviews.ReviewRepository;
 import dev.reviewbot.worker.review.CompletionHandler;
 
 class DrainerTest {
@@ -44,6 +54,21 @@ class DrainerTest {
       return result.outcome();
     }
   }
+
+  private static final UnhandledOutcome GATE_DEFER =
+      new UnhandledOutcome(
+          new Outcome.Defer(
+              FailureClass.RATE_LIMIT,
+              null,
+              new DeferReviewException(FailureClass.RATE_LIMIT, "at cap", null, null)));
+  private static final ReviewbotProperties.Backoff BACKOFF =
+      new ReviewbotProperties.Backoff(
+          List.of(
+              Duration.ofSeconds(10), Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(15)),
+          Duration.ofSeconds(30),
+          List.of(Duration.ofMinutes(1), Duration.ofMinutes(2), Duration.ofMinutes(5)),
+          Duration.ofHours(2),
+          Duration.ofSeconds(60));
 
   private final Semaphore permits = new Semaphore(CAP);
   private final OffsetTracker tracker = new OffsetTracker(permits);
@@ -181,30 +206,90 @@ class DrainerTest {
     assertThat(completions.getLast()).isEqualTo(new Completion(2, SUCCESS));
   }
 
-  // E5-9a's temporary loud path, end to end: never silent, and the record still completes (I4, I5).
+  // I9 at the engine seam: the permit is released only in markComplete (I4), so a permit still out
+  // at produce time proves the hop landed before the record completed.
   @Test
-  void anUnbuiltFailureRowIsReportedAndTheRecordStillCompletes() throws InterruptedException {
-    var outcomeMetrics = new RecordingOutcomeMetrics();
-    var completion = new CompletionHandler(outcomeMetrics);
-    OutcomeHandler realThenRecording =
-        (record, result) -> {
-          completion.handle(record, result);
-          recordingHandler.handle(record, result);
+  void aGateDeferIsProducedToTheRetryTopicBeforeTheRecordCompletes() throws InterruptedException {
+    var produced = new CopyOnWriteArrayList<String>();
+    var permitsAtProduce = new CopyOnWriteArrayList<Integer>();
+    HopProducer producer =
+        hop -> {
+          produced.add(hop.topic());
+          permitsAtProduce.add(permits.availablePermits());
         };
-    var gateDefer =
-        new UnhandledOutcome(
-            new Outcome.Defer(
-                FailureClass.RATE_LIMIT,
-                null,
-                new DeferReviewException(FailureClass.RATE_LIMIT, "at cap", null, null)));
-    var dispatcher = dispatcher(Thread::startVirtualThread, job -> gateDefer, realThenRecording);
+    var dispatcher =
+        dispatcher(Thread::startVirtualThread, job -> GATE_DEFER, realHandler(producer, d -> {}));
 
     dispatch(dispatcher, CoalescerTest.valid(1));
 
     awaitQuiescence(dispatcher, 1);
-    assertThat(outcomeMetrics.unimplemented).containsExactly(new OutcomeLabel("DEFER", "RATE_LIMIT"));
+    assertThat(produced).containsExactly(Topics.REVIEW_RETRY);
+    assertThat(permitsAtProduce).containsExactly(CAP - 1);
     assertThat(offsetsOf(tracker.committable())).containsEntry(P0, 1L);
   }
+
+  @Test
+  void aGateTerminalIsProducedToTheDlqBeforeTheRecordCompletes() throws InterruptedException {
+    var produced = new CopyOnWriteArrayList<String>();
+    var permitsAtProduce = new CopyOnWriteArrayList<Integer>();
+    HopProducer producer =
+        hop -> {
+          produced.add(hop.topic());
+          permitsAtProduce.add(permits.availablePermits());
+        };
+    var gateTerminal =
+        new UnhandledOutcome(
+            new Outcome.Terminal(
+                FailureClass.PR_NOT_FOUND,
+                new TerminalReviewException(FailureClass.PR_NOT_FOUND, "404")));
+    var dispatcher =
+        dispatcher(Thread::startVirtualThread, job -> gateTerminal, realHandler(producer, d -> {}));
+
+    dispatch(dispatcher, CoalescerTest.valid(1));
+
+    awaitQuiescence(dispatcher, 1);
+    assertThat(produced).containsExactly(Topics.REVIEW_DLQ);
+    assertThat(permitsAtProduce).containsExactly(CAP - 1);
+  }
+
+  // V-2: while the broker refuses, the record stays incomplete and keeps its permit (intake stalls).
+  @Test
+  void aHopThatKeepsFailingHoldsThePermitUntilItLands() throws InterruptedException {
+    var tries = new AtomicInteger();
+    var permitsWhileWaiting = new CopyOnWriteArrayList<Integer>();
+    HopProducer failingThrice =
+        hop -> {
+          if (tries.incrementAndGet() <= 3) {
+            throw new HopProduceException("broker down", null);
+          }
+        };
+    LandingProducer.Sleeper watching = wait -> permitsWhileWaiting.add(permits.availablePermits());
+    var dispatcher =
+        dispatcher(
+            Thread::startVirtualThread, job -> GATE_DEFER, realHandler(failingThrice, watching));
+
+    dispatch(dispatcher, CoalescerTest.valid(1));
+
+    awaitQuiescence(dispatcher, 1);
+    assertThat(tries).hasValue(4);
+    assertThat(permitsWhileWaiting).containsExactly(CAP - 1, CAP - 1, CAP - 1);
+  }
+
+  private OutcomeHandler realHandler(HopProducer producer, LandingProducer.Sleeper sleeper) {
+    var outcomeMetrics = new RecordingOutcomeMetrics();
+    var landing =
+        new LandingProducer(producer, Duration.ofMillis(1), Duration.ofMillis(1), sleeper, outcomeMetrics);
+    var actions =
+        new RetryDlqActions(
+            new HopDecision(BACKOFF), landing, mock(ReviewRepository.class), Clock.systemUTC());
+    var completion =
+        new CompletionHandler(outcomeMetrics, new UnhandledFiling(actions, landing, Clock.systemUTC()));
+    return (record, result) -> {
+      completion.handle(record, result);
+      recordingHandler.handle(record, result);
+    };
+  }
+
 
   // The drainer must hand a job's answer over untouched: rewrapping it would re-act on it.
   @Test

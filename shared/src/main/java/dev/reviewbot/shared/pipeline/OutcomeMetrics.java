@@ -6,6 +6,6 @@ public interface OutcomeMetrics {
   /** Every record's one outcome, acted on or not. */
   void outcome(OutcomeLabel label);
 
-  /** A §7.2 row E5-9b has not built yet: the record completes without its retry/DLQ hop. */
-  void handlerUnimplemented(OutcomeLabel label);
+  /** V-2's alert: a §7.2 hop's produce failed and will be retried; the record has not completed. */
+  void handlerProduceFailure(String topic);
 }

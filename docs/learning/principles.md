@@ -61,7 +61,7 @@ entry in `docs/learning/ticket-notes.md`.
 | I5 nothing falls through (outermost catch-all) | — | E4-2 | 1 | — |
 | Tests without sleeps or real time | — | E4-2, E4-3, E4-4 | 3 | yes: propose a registry entry |
 | A test must fail when the property breaks (I10) | concurrency-chm-compute | E4-2 | 1 | — |
-| No swallowed exceptions | observability | E4-2, E5-2 | 2 | yes: append to `observability` |
+| No swallowed exceptions | observability | E4-2, E5-2, E5-9b | 3 | yes: append to `observability` |
 | I9 produce-then-complete | — | E4-2 | 1 | — |
 | Interrupt policy (who owns cancellation) | jvm-virtual-threads | E4-2 | 1 | — |
 | I5 exactly one terminal outcome | — | E4-3 | 1 | — |
@@ -118,3 +118,9 @@ entry in `docs/learning/ticket-notes.md`.
 | Explicit contracts (a bound named for one component governs another) | — | E5-9a | 1 | — |
 | Fail fast on missing configuration | fail-fast | E5-9a | 1 | — |
 | A test must fail when the property breaks (§7.1 step 3, P1-4: a Postgres op failure parks with no counters) | — | E5-9a | 1 | — |
+| I9 produce-then-complete (a hop that cannot be built must not complete the record) | outbox-vs-produce-first | E5-9b | 1 | — |
+| §10.2 RAW DLQ keeps the original bytes (lossless key, E4-3 R11/R15) | retry-dlq-topology | E5-9b | 1 | — |
+| §7.2 C-6 TERMINAL before any claim upserts FAILED (spec wins) | retry-dlq-topology | E5-9b | 1 | — |
+| Acceptance criteria met as written (produce-then-complete and permit held, asserted per hop) | — | E5-9b | 1 | — |
+| DRY (one owner for the P1-2 counting rule, C-2) | — | E5-9b | 1 | — |
+| Comments match the code (ADR 0001 one deadline) | — | E5-9b | 1 | — |

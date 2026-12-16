@@ -24,11 +24,11 @@ class GateResultTest {
     assertThatThrownBy(() -> new GateResult.Stop(null)).isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> new GateResult.Proceed(null, null))
         .isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> new AttemptContext(null, RetryCounters.NONE, RepoConfig.DEFAULTS))
+    assertThatThrownBy(() -> new AttemptContext(null, RetryCounters.NONE, RepoConfig.DEFAULTS, RecordSources.ANY))
         .isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> new AttemptContext(Instant.EPOCH, null, RepoConfig.DEFAULTS))
+    assertThatThrownBy(() -> new AttemptContext(Instant.EPOCH, null, RepoConfig.DEFAULTS, RecordSources.ANY))
         .isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> new AttemptContext(Instant.EPOCH, RetryCounters.NONE, null))
+    assertThatThrownBy(() -> new AttemptContext(Instant.EPOCH, RetryCounters.NONE, null, RecordSources.ANY))
         .isInstanceOf(NullPointerException.class);
   }
 }

@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class RecordingOutcomeMetrics implements OutcomeMetrics {
 
   public final List<OutcomeLabel> outcomes = new CopyOnWriteArrayList<>();
-  public final List<OutcomeLabel> unimplemented = new CopyOnWriteArrayList<>();
+  public final List<String> produceFailures = new CopyOnWriteArrayList<>();
 
   @Override
   public void outcome(OutcomeLabel label) {
@@ -15,7 +15,7 @@ public final class RecordingOutcomeMetrics implements OutcomeMetrics {
   }
 
   @Override
-  public void handlerUnimplemented(OutcomeLabel label) {
-    unimplemented.add(label);
+  public void handlerProduceFailure(String topic) {
+    produceFailures.add(topic);
   }
 }

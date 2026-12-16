@@ -14,8 +14,7 @@ public final class LoggingOutcomeMetrics implements OutcomeMetrics {
   }
 
   @Override
-  public void handlerUnimplemented(OutcomeLabel label) {
-    LOG.error(
-        "metric handler_unimplemented outcome={} class={}", label.outcome(), label.failureClass());
+  public void handlerProduceFailure(String topic) {
+    LOG.error("metric handler_produce_failure topic={}", topic);
   }
 }

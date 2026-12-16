@@ -8,6 +8,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static dev.reviewbot.shared.github.GitHubWireMock.json;
 import static dev.reviewbot.shared.github.GitHubWireMock.tokenIs;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -36,8 +37,8 @@ import dev.reviewbot.shared.pipeline.FullPrDiffSource;
 import dev.reviewbot.shared.pipeline.GateResult;
 import dev.reviewbot.shared.pipeline.HandledOutcome;
 import dev.reviewbot.shared.pipeline.LockedReview;
-import dev.reviewbot.shared.pipeline.LoggingOutcomeMetrics;
-import dev.reviewbot.shared.pipeline.LoudOutcomeActions;
+import dev.reviewbot.shared.pipeline.OutcomeActions;
+import dev.reviewbot.shared.pipeline.RecordSources;
 import dev.reviewbot.shared.pipeline.RetryCounters;
 import dev.reviewbot.shared.pipeline.ReviewBody;
 import dev.reviewbot.shared.pipeline.ReviewFinalize;
@@ -119,7 +120,7 @@ class ReviewFlowTest extends RedisTestSupport {
             locks,
             new ClaimStep(reviews, dedup),
             generation,
-            new LoudOutcomeActions(new LoggingOutcomeMetrics()));
+            mock(OutcomeActions.class));
   }
 
   @Test
@@ -215,6 +216,6 @@ class ReviewFlowTest extends RedisTestSupport {
   }
 
   private static AttemptContext ctx() {
-    return new AttemptContext(NOW, RetryCounters.NONE, RepoConfig.DEFAULTS);
+    return new AttemptContext(NOW, RetryCounters.NONE, RepoConfig.DEFAULTS, RecordSources.ANY);
   }
 }

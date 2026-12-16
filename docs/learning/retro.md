@@ -17,7 +17,7 @@ ticket. Run with `/retro`; each session resumes from this file. Planned after E5
 | 1 | Duplicates and idempotency | E3-2, E5-0, E5-2, E5-4 | `idempotent-consumer`, `caching-strategies`, `sql-upsert-constraints` | [x] 2026-12-08 |
 | 2 | Ordering, parallelism, backpressure | E4-0 … E4-5 | `arch-parallel-consumer`, `backpressure`, `concurrency-semaphore`, `jvm-virtual-threads` | [ ] |
 | 3 | Mutual exclusion and resource scope | E4-2, E5-2, E5-5 | `execute-around`, `distributed-lock-fencing`, `check-then-act`, `one-owner-per-side-effect` (+ `concurrency-chm-compute`, `concurrency-monitors-locks` as transfer) | [x] 2026-12-07 |
-| 4 | Failure handling | E1-2, E1-3, E3-3, E5-1, E5-3, E5-4, E5-5 | `retry-dlq-topology`, `outbox-vs-produce-first`, `circuit-breaker`, `fail-fast` | [ ] |
+| 4 | Failure handling | E1-2, E1-3, E3-3, E5-1, E5-3, E5-4, E5-5, E5-9a | `retry-dlq-topology`, `outbox-vs-produce-first`, `circuit-breaker`, `fail-fast` | [ ] |
 | 5 | Data and state | E2-3, E5-0, E5-4 | `sql-upsert-constraints`, `gof-state`, `caching-levels` | [ ] |
 | 6 | Code design and Spring | E1-0 … E1-5, E4-3 | `solid`, `gof-*`, `di-ioc`, `bean-lifecycle`, `concurrency-thread-confinement`, `concurrency-jmm-volatile` | [ ] |
 | 7 | Edges: security and APIs | E3-0, E3-1, E3-3, E5-1, E5-3 | `authn-vs-authz`, `jwt`, `hashing-vs-encryption`, `untrusted-input-fencing`, `rest-principles`, `webhook-vs-websocket-webjob`, `arch-message-vs-event` | [ ] |
@@ -85,6 +85,7 @@ Remaining clusters, each just before the ticket that builds on it (so none slips
 | E5-9a | 6 Code design and Spring | E5-9a wires the worker beans (`di-ioc`, `bean-lifecycle`) |
 | E5-9b | 4 Failure handling | E5-9b builds the retry/DLQ rows (`retry-dlq-topology`, `outbox-vs-produce-first`) |
 | E5-10 | 5 Data and state | E5-10 asserts row states across crashes and duplicates |
+| E5-9a | an outer layer reacts to outcomes an inner layer may already have acted on; reacting twice duplicates the effect, not reacting loses it (unnamed at close, the human's choice) | `one-owner-per-side-effect`, `retry-dlq-topology` | §7.2, I5, ADR 0019 | 4 |
 | E6-0 | 2 Ordering, parallelism, backpressure | the retry worker is a second consumer on the same engine ideas |
 
 ## Log (one line per session: date, cluster, pages written, gaps found)

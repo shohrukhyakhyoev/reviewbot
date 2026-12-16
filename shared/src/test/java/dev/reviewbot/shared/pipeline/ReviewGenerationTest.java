@@ -197,7 +197,7 @@ class ReviewGenerationTest {
 
   private static AttemptContext ctx(String modelOverride, Severity min) {
     return new AttemptContext(
-        Instant.EPOCH, RetryCounters.NONE, new RepoConfig(modelOverride, min, ReviewAuthors.WRITE));
+        Instant.EPOCH, RetryCounters.NONE, new RepoConfig(modelOverride, min, ReviewAuthors.WRITE), RecordSources.ANY);
   }
 
   private static Finding finding(Severity severity) {

@@ -69,9 +69,8 @@ public final class ReviewRepository {
     };
   }
 
-  /** P1-2: only an error-class park costs an attempt; DEFER and BREAKER_PARKED hops are free. */
   private static boolean parkCostsAnErrorAttempt(String parkedClass) {
-    return FailureClass.parse(parkedClass).kind() == FailureKind.TRANSIENT;
+    return FailureClass.parse(parkedClass).costsAnErrorAttempt();
   }
 
   /**
@@ -192,14 +191,21 @@ public final class ReviewRepository {
       throw new IllegalArgumentException(parkedClass + " is " + kind + "; it does not park");
     }
     String counters = kind == FailureKind.DEFER ? ", defer_attempts = defer_attempts + 1" : "";
-    transitionClaimed(
-        rowId, ReviewStatus.AWAITING_RETRY, "failure_class = ?" + counters, parkedClass.wire());
+    PostgresCalls.parkingOnOutage(
+        () -> {
+          transitionClaimed(
+              rowId,
+              ReviewStatus.AWAITING_RETRY,
+              "failure_class = ?" + counters,
+              parkedClass.wire());
+          return null;
+        });
   }
 
   /** §7.2 DEFER: starts the 2 h SLA clock on the first defer only, and returns it (C-3). */
   public Instant startDeferClock(long rowId) {
     OffsetDateTime started =
-        jdbc.queryForObject(
+        PostgresCalls.parkingOnOutage(() -> jdbc.queryForObject(
             """
             UPDATE reviews SET first_deferred_at = COALESCE(first_deferred_at, now()),
                                updated_at = now()
@@ -207,20 +213,28 @@ public final class ReviewRepository {
             RETURNING first_deferred_at
             """,
             OffsetDateTime.class,
-            rowId);
+            rowId));
     return started.toInstant();
   }
 
   /** §7.2 TERMINAL on a claimed row. */
   public void failClaimed(long rowId, FailureClass terminalClass) {
     requireKind(terminalClass, FailureKind.TERMINAL);
-    transitionClaimed(rowId, ReviewStatus.FAILED, "failure_class = ?", terminalClass.wire());
+    PostgresCalls.parkingOnOutage(
+        () -> {
+          transitionClaimed(rowId, ReviewStatus.FAILED, "failure_class = ?", terminalClass.wire());
+          return null;
+        });
   }
 
   /** §7.2 TERMINAL before any claim (C-6): upsert the row as FAILED. */
   public void failUnclaimed(ReviewKey key, Instant firstReceivedAt, FailureClass terminalClass) {
     requireKind(terminalClass, FailureKind.TERMINAL);
-    recordUnclaimed(key, firstReceivedAt, ReviewStatus.FAILED, terminalClass);
+    PostgresCalls.parkingOnOutage(
+        () -> {
+          recordUnclaimed(key, firstReceivedAt, ReviewStatus.FAILED, terminalClass);
+          return null;
+        });
   }
 
   /**

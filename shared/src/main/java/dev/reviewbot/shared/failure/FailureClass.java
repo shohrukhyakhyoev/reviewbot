@@ -68,6 +68,11 @@ public final class FailureClass {
     return kind;
   }
 
+  /** P1-2: the attempt after a hop of this class costs an error attempt; DEFER and park hops are free. */
+  public boolean costsAnErrorAttempt() {
+    return kind == FailureKind.TRANSIENT;
+  }
+
   FailureClass requireKind(FailureKind expected) {
     if (kind != expected) {
       throw new IllegalArgumentException(wire + " is " + kind + ", expected " + expected);

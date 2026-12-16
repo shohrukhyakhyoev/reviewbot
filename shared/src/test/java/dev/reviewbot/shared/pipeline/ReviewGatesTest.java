@@ -81,7 +81,7 @@ class ReviewGatesTest {
       new AttemptContext(
           FIRST_RECEIVED,
           RetryCounters.NONE,
-          new RepoConfig(null, RepoConfig.DEFAULTS.minSeverity(), ReviewAuthors.CONTRIBUTORS));
+          new RepoConfig(null, RepoConfig.DEFAULTS.minSeverity(), ReviewAuthors.CONTRIBUTORS), RecordSources.ANY);
 
   @Mock private DedupService dedup;
   @Mock private ReviewRepository reviews;
@@ -215,7 +215,7 @@ class ReviewGatesTest {
         new AttemptContext(
             FIRST_RECEIVED,
             RetryCounters.NONE,
-            new RepoConfig(null, RepoConfig.DEFAULTS.minSeverity(), ReviewAuthors.ALL));
+            new RepoConfig(null, RepoConfig.DEFAULTS.minSeverity(), ReviewAuthors.ALL), RecordSources.ANY);
 
     gates.pass(EVENT, allAuthors);
 
