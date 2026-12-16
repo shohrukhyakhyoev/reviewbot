@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import dev.reviewbot.shared.config.Topics;
 import dev.reviewbot.shared.failure.FailureClass;
 import dev.reviewbot.shared.failure.Outcome;
+import dev.reviewbot.shared.pipeline.ReviewResult;
+import dev.reviewbot.shared.pipeline.UnhandledOutcome;
 
 class BadKeyTasksTest {
 
@@ -36,7 +38,7 @@ class BadKeyTasksTest {
 
   @Test
   void theTaskReportsPoisonToTheHandlerThenCompletesTheRecord() {
-    List<Outcome> handled = new ArrayList<>();
+    List<ReviewResult> handled = new ArrayList<>();
     List<Integer> freePermitsDuringHandler = new ArrayList<>();
     var tasks =
         BadKeyTasks.completingAsPoison(
@@ -51,6 +53,8 @@ class BadKeyTasksTest {
 
     assertThat(handled)
         .singleElement()
+        .isInstanceOf(UnhandledOutcome.class)
+        .extracting(ReviewResult::outcome)
         .isInstanceOfSatisfying(
             Outcome.Terminal.class,
             terminal ->

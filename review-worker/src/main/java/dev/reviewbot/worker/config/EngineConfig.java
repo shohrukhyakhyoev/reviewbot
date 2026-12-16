@@ -11,23 +11,11 @@ import dev.reviewbot.worker.engine.Engine;
 import dev.reviewbot.worker.engine.JobExecutor;
 import dev.reviewbot.worker.engine.OutcomeHandler;
 import dev.reviewbot.worker.kafka.ConsumerSettings;
-import dev.reviewbot.worker.stub.LoggingJobExecutor;
-import dev.reviewbot.worker.stub.LoggingOutcomeHandler;
 
 /** Assembles the engine. The consumer is deliberately not a bean: only the poller may close it. */
 @Configuration
 @EnableConfigurationProperties({ReviewbotProperties.class, WorkerProperties.class})
 class EngineConfig {
-
-  @Bean
-  JobExecutor jobExecutor() {
-    return new LoggingJobExecutor();
-  }
-
-  @Bean
-  OutcomeHandler outcomeHandler() {
-    return new LoggingOutcomeHandler();
-  }
 
   @Bean
   Engine engine(

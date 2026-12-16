@@ -112,3 +112,9 @@ entry in `docs/learning/ticket-notes.md`.
 | Fail fast on malformed input (an absent field is not an empty answer) | — | E5-6 | 1 | — |
 | Explicit contracts (a public method states what it is unsafe for) | — | E5-6 | 1 | — |
 | DRY (one definition of the body layout) | — | E5-7 | 1 | — |
+| §12 bound the work with client timeouts (Postgres ops 5 s) | postgresql | E5-9a | 1 | — |
+| Acceptance criteria met as written (AC 2: happy path against compose) | — | E5-9a | 1 | — |
+| A test must fail when the property breaks (AC: loud path = log + metric + markComplete) | — | E5-9a | 1 | — |
+| Explicit contracts (a bound named for one component governs another) | — | E5-9a | 1 | — |
+| Fail fast on missing configuration | fail-fast | E5-9a | 1 | — |
+| A test must fail when the property breaks (§7.1 step 3, P1-4: a Postgres op failure parks with no counters) | — | E5-9a | 1 | — |

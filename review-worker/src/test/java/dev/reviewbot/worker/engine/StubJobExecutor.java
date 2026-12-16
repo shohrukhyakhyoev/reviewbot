@@ -9,6 +9,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.function.Predicate;
 
 import dev.reviewbot.shared.failure.Outcome;
+import dev.reviewbot.shared.pipeline.HandledOutcome;
+import dev.reviewbot.shared.pipeline.ReviewResult;
 import dev.reviewbot.worker.engine.CoalescePlan.Job;
 import dev.reviewbot.worker.engine.ExecutionLog.Execution;
 import dev.reviewbot.worker.engine.ExecutionLog.RecordId;
@@ -18,6 +20,8 @@ import dev.reviewbot.worker.engine.ExecutionLog.RecordId;
  * that holds chosen jobs, and an entry in the shared execution log for every run.
  */
 final class StubJobExecutor implements JobExecutor {
+
+  private static final ReviewResult DONE = new HandledOutcome(Outcome.SUCCESS);
 
   private final String instance;
   private final long seed;
@@ -48,12 +52,12 @@ final class StubJobExecutor implements JobExecutor {
   }
 
   @Override
-  public Outcome execute(Job job) {
+  public ReviewResult execute(Job job) {
     var id = RecordId.of(job.record());
     if (dead) {
       // A killed process runs nothing: park unlogged until the test tears down.
       awaitGate();
-      return new Outcome.Success();
+      return DONE;
     }
     started.add(id);
     if (held.test(id)) {
@@ -65,7 +69,7 @@ final class StubJobExecutor implements JobExecutor {
   }
 
   // The logged interval starts after any hold: a parked job has not begun its work yet.
-  private Outcome work(Job job, RecordId id) {
+  private ReviewResult work(Job job, RecordId id) {
     long start = System.nanoTime();
     var random = randomFor(id);
     try {
@@ -73,7 +77,7 @@ final class StubJobExecutor implements JobExecutor {
       if (failOneIn > 0 && random.nextInt(failOneIn) == 0) {
         throw new IllegalStateException("injected stub failure at " + id);
       }
-      return new Outcome.Success();
+      return DONE;
     } finally {
       log.executed(executionEndingNow(job, id, start));
     }

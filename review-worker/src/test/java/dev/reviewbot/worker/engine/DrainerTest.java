@@ -19,18 +19,31 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import dev.reviewbot.shared.config.Topics;
+import dev.reviewbot.shared.failure.DeferReviewException;
 import dev.reviewbot.shared.failure.FailureClass;
 import dev.reviewbot.shared.failure.FailureClassifier;
 import dev.reviewbot.shared.failure.Outcome;
 import dev.reviewbot.shared.keys.PrKey;
+import dev.reviewbot.shared.pipeline.HandledOutcome;
+import dev.reviewbot.shared.pipeline.OutcomeLabel;
+import dev.reviewbot.shared.pipeline.RecordingOutcomeMetrics;
+import dev.reviewbot.shared.pipeline.ReviewResult;
+import dev.reviewbot.shared.pipeline.UnhandledOutcome;
+import dev.reviewbot.worker.review.CompletionHandler;
 
 class DrainerTest {
 
   private static final TopicPartition P0 = new TopicPartition(Topics.REVIEW_REQUESTED, 0);
   private static final int CAP = 200;
-  private static final Outcome SUCCESS = new Outcome.Success();
+  private static final ReviewResult SUCCESS = new HandledOutcome(Outcome.SUCCESS);
+  private static final ReviewResult SUPERSEDED =
+      new UnhandledOutcome(CoalescePlan.SUPERSEDED_OUTCOME);
 
-  record Completion(long offset, Outcome outcome) {}
+  record Completion(long offset, ReviewResult result) {
+    Outcome outcome() {
+      return result.outcome();
+    }
+  }
 
   private final Semaphore permits = new Semaphore(CAP);
   private final OffsetTracker tracker = new OffsetTracker(permits);
@@ -143,9 +156,9 @@ class DrainerTest {
     assertThat(executed).containsExactly(9L);
     assertThat(completions)
         .containsExactly(
-            new Completion(5, CoalescePlan.SUPERSEDED_OUTCOME),
-            new Completion(2, CoalescePlan.SUPERSEDED_OUTCOME),
-            new Completion(3, CoalescePlan.SUPERSEDED_OUTCOME),
+            new Completion(5, SUPERSEDED),
+            new Completion(2, SUPERSEDED),
+            new Completion(3, SUPERSEDED),
             new Completion(9, SUCCESS));
   }
 
@@ -161,8 +174,65 @@ class DrainerTest {
     awaitQuiescence(dispatcher, 2);
     assertThat(executed).containsExactly(2L);
     assertThat(completions.getFirst().offset()).isEqualTo(1L);
-    assertThat(completions.getFirst().outcome()).isInstanceOf(Outcome.Terminal.class);
+    assertThat(completions.getFirst().result())
+        .isInstanceOfSatisfying(
+            UnhandledOutcome.class,
+            poison -> assertThat(poison.outcome()).isInstanceOf(Outcome.Terminal.class));
     assertThat(completions.getLast()).isEqualTo(new Completion(2, SUCCESS));
+  }
+
+  // E5-9a's temporary loud path, end to end: never silent, and the record still completes (I4, I5).
+  @Test
+  void anUnbuiltFailureRowIsReportedAndTheRecordStillCompletes() throws InterruptedException {
+    var outcomeMetrics = new RecordingOutcomeMetrics();
+    var completion = new CompletionHandler(outcomeMetrics);
+    OutcomeHandler realThenRecording =
+        (record, result) -> {
+          completion.handle(record, result);
+          recordingHandler.handle(record, result);
+        };
+    var gateDefer =
+        new UnhandledOutcome(
+            new Outcome.Defer(
+                FailureClass.RATE_LIMIT,
+                null,
+                new DeferReviewException(FailureClass.RATE_LIMIT, "at cap", null, null)));
+    var dispatcher = dispatcher(Thread::startVirtualThread, job -> gateDefer, realThenRecording);
+
+    dispatch(dispatcher, CoalescerTest.valid(1));
+
+    awaitQuiescence(dispatcher, 1);
+    assertThat(outcomeMetrics.unimplemented).containsExactly(new OutcomeLabel("DEFER", "RATE_LIMIT"));
+    assertThat(offsetsOf(tracker.committable())).containsEntry(P0, 1L);
+  }
+
+  // The drainer must hand a job's answer over untouched: rewrapping it would re-act on it.
+  @Test
+  void aJobsAnswerReachesTheHandlerAsTheSameInstance() throws InterruptedException {
+    var handled = new HandledOutcome(Outcome.Skip.NO_CLASS);
+    var dispatcher = dispatcher(Thread::startVirtualThread, job -> handled);
+
+    dispatch(dispatcher, CoalescerTest.valid(1));
+
+    awaitQuiescence(dispatcher, 1);
+    assertThat(completions.getFirst().result()).isSameAs(handled);
+  }
+
+  @Test
+  void aJobThatThrowsIsCompletedAsNotYetActedOn() throws InterruptedException {
+    var boom = new IllegalStateException("bug in the pipeline");
+    var dispatcher =
+        dispatcher(
+            Thread::startVirtualThread,
+            job -> {
+              throw boom;
+            });
+
+    dispatch(dispatcher, CoalescerTest.valid(1));
+
+    awaitQuiescence(dispatcher, 1);
+    assertThat(completions)
+        .containsExactly(new Completion(1, new UnhandledOutcome(FailureClassifier.classify(boom))));
   }
 
   @Test
@@ -224,7 +294,7 @@ class DrainerTest {
 
     assertThat(completions)
         .containsExactly(
-            new Completion(1, FailureClassifier.classify(overflow)), new Completion(2, SUCCESS));
+            new Completion(1, new UnhandledOutcome(FailureClassifier.classify(overflow))), new Completion(2, SUCCESS));
   }
 
   @Test
@@ -252,7 +322,7 @@ class DrainerTest {
     awaitQuiescence(dispatcher, 2);
     assertThat(completions)
         .containsExactly(
-            new Completion(1, FailureClassifier.classify(boom)), new Completion(2, SUCCESS));
+            new Completion(1, new UnhandledOutcome(FailureClassifier.classify(boom))), new Completion(2, SUCCESS));
     assertThat(spawns).hasValue(1);
     assertThat(offsetsOf(tracker.committable())).containsEntry(P0, 2L);
   }
@@ -383,7 +453,7 @@ class DrainerTest {
     assertThat(handlerSawInterrupt).containsExactly(false);
     assertThat(metrics.clearedInterrupts).extracting(TrackedOffset::offset).containsExactly(1L);
     assertThat(completions)
-        .containsExactly(new Completion(1, FailureClassifier.classify(boom)));
+        .containsExactly(new Completion(1, new UnhandledOutcome(FailureClassifier.classify(boom))));
   }
 
   // The common shape: code catches InterruptedException, restores the flag and returns normally.
@@ -395,7 +465,7 @@ class DrainerTest {
     JobExecutor restoresAndReturns =
         job -> {
           Thread.currentThread().interrupt();
-          return transientOnInterrupt;
+          return new HandledOutcome(transientOnInterrupt);
         };
     var handlerSawInterrupt = new CopyOnWriteArrayList<Boolean>();
     OutcomeHandler restoresAfterPoison =
@@ -470,7 +540,9 @@ class DrainerTest {
     awaitQuiescence(dispatcher, 2);
     Outcome classified = FailureClassifier.classify(boom);
     assertThat(completions)
-        .containsExactly(new Completion(1, classified), new Completion(2, classified));
+        .containsExactly(
+            new Completion(1, new UnhandledOutcome(classified)),
+            new Completion(2, new UnhandledOutcome(classified)));
     assertThat(executed).isEmpty();
     assertThat(offsetsOf(tracker.committable())).containsEntry(P0, 2L);
   }

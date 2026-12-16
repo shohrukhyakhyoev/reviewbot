@@ -34,3 +34,4 @@ When an ADR is required: see `docs/learning/ticket-notes.md` (ADR column). `/clo
 | [0016](0016-read-the-diff-by-commit-sha.md) | Read the review's diff by commit SHA (compare base...head), never by PR number | E5-6 | accepted |
 | [0017](0017-size-guard-decorates-the-generator-port.md) | Put the size guard in a decorator on the `ReviewGenerator` port, composed by the factory | E5-6 | accepted |
 | [0018](0018-review-a-partial-diff-and-say-so.md) | Review a partial diff, and tell the model and the user what was left out | E5-6 | accepted |
+| [0019](0019-the-result-says-whether-the-outcome-was-acted-on.md) | The job's result says whether its outcome was already acted on; the engine acts only on the rest | E5-9a | accepted |

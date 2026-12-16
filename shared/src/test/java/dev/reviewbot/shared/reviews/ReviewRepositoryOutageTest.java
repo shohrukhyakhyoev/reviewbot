@@ -34,7 +34,8 @@ class ReviewRepositoryOutageTest {
         r -> r.skip(KEY, Instant.EPOCH, FailureClass.PR_CLOSED),
         r -> r.skip(KEY, Instant.EPOCH, FailureClass.AUTHOR_NOT_PERMITTED),
         r -> r.claim(CLAIM),
-        r -> r.stampPostAttempt(42L));
+        r -> r.stampPostAttempt(42L),
+        r -> r.finalizeSucceeded(42L, 9001L));
   }
 
   @ParameterizedTest

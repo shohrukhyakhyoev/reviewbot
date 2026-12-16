@@ -1,6 +1,6 @@
 package dev.reviewbot.worker.engine;
 
-import dev.reviewbot.shared.failure.Outcome;
+import dev.reviewbot.shared.pipeline.ReviewResult;
 
 /** The only place a record leaves the engine: one {@code markComplete}, handler or not. */
 final class RecordCompleter {
@@ -15,7 +15,7 @@ final class RecordCompleter {
     this.metrics = SafeEngineMetrics.wrap(metrics);
   }
 
-  void complete(TrackedRecord done, Outcome outcome) {
+  void complete(TrackedRecord done, ReviewResult result) {
     // E4-2 policy, not spec: §12 only says shutdown stops intake and waits; E4-3/E4-4 own what
     // happens after the wait (ADR candidate). Until then a stray interrupt is cleared, so the
     // handler's retry or DLQ produce cannot fail on it (I9), and reported, so it is never silent.
@@ -23,7 +23,7 @@ final class RecordCompleter {
       metrics.strayInterruptCleared(done.trackedOffset());
     }
     try {
-      outcomes.handle(done.record(), outcome);
+      outcomes.handle(done.record(), result);
     } catch (Throwable handlerFailure) {
       metrics.outcomeHandlerFailed(done.trackedOffset(), handlerFailure);
     } finally {

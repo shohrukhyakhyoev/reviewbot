@@ -257,11 +257,15 @@ public final class ReviewRepository {
 
   /** §7.1 step 13, first of the I8 order (DB → Redis marker → unlock). */
   public void finalizeSucceeded(long rowId, long githubReviewId) {
-    transitionClaimed(
-        rowId,
-        ReviewStatus.SUCCEEDED,
-        "github_review_id = ?, completed_at = now()",
-        githubReviewId);
+    PostgresCalls.parkingOnOutage(
+        () -> {
+          transitionClaimed(
+              rowId,
+              ReviewStatus.SUCCEEDED,
+              "github_review_id = ?, completed_at = now()",
+              githubReviewId);
+          return null;
+        });
   }
 
   private void recordUnclaimed(

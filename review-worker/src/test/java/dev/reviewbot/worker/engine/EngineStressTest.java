@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import dev.reviewbot.shared.config.Topics;
 import dev.reviewbot.shared.failure.Outcome;
 import dev.reviewbot.shared.keys.PrKey;
+import dev.reviewbot.shared.pipeline.HandledOutcome;
 
 class EngineStressTest {
 
@@ -58,7 +59,7 @@ class EngineStressTest {
         } finally {
           running.decrementAndGet();
         }
-        return new Outcome.Success();
+        return new HandledOutcome(Outcome.SUCCESS);
       };
 
   // The envelope's own PR fields are irrelevant here: routing reads only the record key.

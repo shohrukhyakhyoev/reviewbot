@@ -13,7 +13,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 
 import dev.reviewbot.gateway.dedup.DeliveryDedup;
-import dev.reviewbot.gateway.kafka.ProducerSettings;
 import dev.reviewbot.gateway.kafka.ReviewRecordFactory;
 import dev.reviewbot.gateway.webhook.HmacVerificationFilter;
 import dev.reviewbot.gateway.webhook.SignatureVerifier;
@@ -21,6 +20,7 @@ import dev.reviewbot.gateway.webhook.WebhookEnqueuer;
 import dev.reviewbot.gateway.webhook.WebhookIntake;
 import dev.reviewbot.gateway.webhook.WebhookTimingFilter;
 import dev.reviewbot.shared.config.ReviewbotProperties;
+import dev.reviewbot.shared.kafka.ProducerSettings;
 import dev.reviewbot.shared.redis.RedissonClients;
 
 @Configuration
@@ -53,7 +53,7 @@ public class GatewayConfig {
   @Bean(destroyMethod = "")
   Producer<String, byte[]> reviewProducer(GatewayProperties gateway, ReviewbotProperties reviewbot) {
     return new KafkaProducer<>(
-        ProducerSettings.forGateway(
+        ProducerSettings.reliable(
             gateway.kafkaBootstrapServers(), reviewbot.timeouts().gatewayProduce()));
   }
 

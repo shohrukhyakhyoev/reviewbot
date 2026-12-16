@@ -31,6 +31,7 @@ import dev.reviewbot.shared.config.ReviewbotProperties;
 import dev.reviewbot.shared.config.Topics;
 import dev.reviewbot.shared.failure.FailureClass;
 import dev.reviewbot.shared.failure.Outcome;
+import dev.reviewbot.shared.pipeline.HandledOutcome;
 import dev.reviewbot.worker.engine.CoalescePlan.Job;
 
 class EngineTest {
@@ -73,9 +74,9 @@ class EngineTest {
           job -> {
             Sleeper.THREAD.sleep(jobDuration);
             executedJobs.add(job);
-            return new Outcome.Success();
+            return new HandledOutcome(Outcome.SUCCESS);
           },
-          (record, outcome) -> handledOutcomes.add(outcome),
+          (record, result) -> handledOutcomes.add(result.outcome()),
           new RecordingEngineMetrics(),
           SETTINGS,
           pollerDeaths::incrementAndGet,
@@ -213,7 +214,7 @@ class EngineTest {
     var quickToGiveUp =
         new Engine(
             consumer,
-            job -> new Outcome.Success(),
+            job -> new HandledOutcome(Outcome.SUCCESS),
             (record, outcome) -> {},
             new RecordingEngineMetrics(),
             new ReviewbotProperties.Consumer(
