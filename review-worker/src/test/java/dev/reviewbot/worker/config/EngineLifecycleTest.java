@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.reviewbot.shared.config.ReviewbotProperties;
 import dev.reviewbot.shared.failure.Outcome;
+import dev.reviewbot.shared.pipeline.HandledOutcome;
 import dev.reviewbot.worker.engine.Engine;
 
 class EngineLifecycleTest {
@@ -20,7 +21,7 @@ class EngineLifecycleTest {
   private final Engine engine =
       Engine.create(
           consumer,
-          job -> new Outcome.Success(),
+          job -> new HandledOutcome(Outcome.SUCCESS),
           (record, outcome) -> {},
           new ReviewbotProperties.Consumer(
               Duration.ofSeconds(45),

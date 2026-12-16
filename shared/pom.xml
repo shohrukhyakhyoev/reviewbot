@@ -49,6 +49,11 @@
       <groupId>org.springframework</groupId>
       <artifactId>spring-jdbc</artifactId>
     </dependency>
+    <!-- E5-9a: §4.2 producer settings, one copy for the gateway and both workers. -->
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>kafka-clients</artifactId>
+    </dependency>
     <!-- E5-2: dedup and the PR lock, shared by review-worker and retry-worker. -->
     <dependency>
       <groupId>org.redisson</groupId>

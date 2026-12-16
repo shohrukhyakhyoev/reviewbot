@@ -29,7 +29,8 @@ class GatewayBoundaryTest {
           "dev.reviewbot.shared.keys.");
 
   private static final List<String> ALLOWED_CLASSES =
-      List.of("dev.reviewbot.shared.redis.RedissonClients");
+      List.of(
+          "dev.reviewbot.shared.redis.RedissonClients", "dev.reviewbot.shared.kafka.ProducerSettings");
 
   @Test
   void theGatewayUsesOnlyTheSharedCodeItMay() throws IOException {

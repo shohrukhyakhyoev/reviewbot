@@ -52,7 +52,7 @@ final class ExecutionLog {
 
   OutcomeHandler handlerFor(String instance) {
     return (record, outcome) ->
-        completions.add(new Completion(instance, RecordId.of(record), outcome));
+        completions.add(new Completion(instance, RecordId.of(record), outcome.outcome()));
   }
 
   List<Execution> executions() {

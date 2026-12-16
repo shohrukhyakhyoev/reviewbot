@@ -1,4 +1,4 @@
-package dev.reviewbot.gateway.kafka;
+package dev.reviewbot.shared.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -14,7 +14,7 @@ class ProducerSettingsTest {
   // Exact match: a setting added without updating this golden (e.g. retries) fails here too.
   @Test
   void pinsEverySpec42ValueAndTheSendBlockCapAndNothingElse() {
-    assertThat(ProducerSettings.forGateway("broker:9092", Duration.ofSeconds(5)))
+    assertThat(ProducerSettings.reliable("broker:9092", Duration.ofSeconds(5)))
         .containsExactlyInAnyOrderEntriesOf(
             Map.of(
                 "bootstrap.servers", "broker:9092",
@@ -35,7 +35,7 @@ class ProducerSettingsTest {
     assertThatCode(
             () -> {
               try (KafkaProducer<String, byte[]> producer =
-                  new KafkaProducer<>(ProducerSettings.forGateway("localhost:1", Duration.ofSeconds(5)))) {
+                  new KafkaProducer<>(ProducerSettings.reliable("localhost:1", Duration.ofSeconds(5)))) {
                 producer.close(Duration.ZERO);
               }
             })

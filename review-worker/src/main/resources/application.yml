@@ -3,7 +3,25 @@ spring:
     name: review-worker
   main:
     web-application-type: none
+  # No defaults: a deploy without them must fail the boot, not park every review on "postgres".
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+  # §19.15: migrations run before rollout (compose service / k8s Job), never from a worker.
+  flyway:
+    enabled: false
 reviewbot:
   worker:
     kafka-bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     redis-url: ${REDIS_URL:redis://localhost:6379}
+  pipeline:
+    github-app-id: ${GITHUB_APP_ID:0}
+    github-private-key: ${GITHUB_APP_PRIVATE_KEY:}
+    github-base-url: ${GITHUB_BASE_URL:https://api.github.com}
+    bot-login: ${REVIEWBOT_BOT_LOGIN:}
+    marker-secret: ${REVIEWBOT_MARKER_SECRET:}
+    anthropic-base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+    kms-region: ${KMS_REGION:eu-central-1}
+    kms-master-key-id: ${KMS_MASTER_KEY_ID:}
+    kms-endpoint: ${KMS_ENDPOINT:}

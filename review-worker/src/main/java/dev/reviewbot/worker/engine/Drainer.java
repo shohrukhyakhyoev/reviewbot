@@ -10,13 +10,17 @@ import java.util.function.Supplier;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 
 import dev.reviewbot.shared.failure.FailureClassifier;
-import dev.reviewbot.shared.failure.Outcome;
 import dev.reviewbot.shared.keys.PrKey;
+import dev.reviewbot.shared.pipeline.ReviewResult;
+import dev.reviewbot.shared.pipeline.UnhandledOutcome;
 import dev.reviewbot.worker.engine.CoalescePlan.Job;
 import dev.reviewbot.worker.engine.CoalescePlan.Poison;
 
 /** One PR's drainer (§8.3): drains, coalesces, executes and completes until it can retire. */
 final class Drainer implements Runnable {
+
+  private static final ReviewResult SUPERSEDED =
+      new UnhandledOutcome(CoalescePlan.SUPERSEDED_OUTCOME);
 
   private final PrKey key;
   private final PrQueue queue;
@@ -75,7 +79,7 @@ final class Drainer implements Runnable {
       steps = plan(batch);
     } catch (Throwable planFailure) {
       // Nothing in the batch is complete yet, so the failure becomes every record's one outcome.
-      Outcome outcome = FailureClassifier.classify(planFailure);
+      var outcome = new UnhandledOutcome(FailureClassifier.classify(planFailure));
       batch.forEach(tracked -> completer.complete(tracked, outcome));
       return;
     }
@@ -85,7 +89,7 @@ final class Drainer implements Runnable {
   }
 
   /** One record's completion, its outcome computed only when the step runs (jobs execute then). */
-  private record Step(TrackedRecord tracked, Supplier<Outcome> outcome) {}
+  private record Step(TrackedRecord tracked, Supplier<ReviewResult> outcome) {}
 
   // Every receipt is looked up before anything completes, so a coalescer slip fails the whole
   // batch cleanly instead of halfway through it.
@@ -95,11 +99,12 @@ final class Drainer implements Runnable {
         byRecord(batch);
     List<Step> steps = new ArrayList<>();
     for (Poison bad : plan.poison()) {
-      steps.add(new Step(trackedFor(trackedByRecord, bad.record()), bad::outcome));
+      var poison = new UnhandledOutcome(bad.outcome());
+      steps.add(new Step(trackedFor(trackedByRecord, bad.record()), () -> poison));
     }
     for (ConsumerRecord<String, byte[]> stale : plan.superseded()) {
       steps.add(
-          new Step(trackedFor(trackedByRecord, stale), () -> CoalescePlan.SUPERSEDED_OUTCOME));
+          new Step(trackedFor(trackedByRecord, stale), () -> SUPERSEDED));
     }
     for (Job job : plan.jobs()) {
       steps.add(new Step(trackedFor(trackedByRecord, job.record()), () -> execute(job)));
@@ -128,11 +133,11 @@ final class Drainer implements Runnable {
 
   // Throwable, not Exception: an Error such as StackOverflowError must not kill the loop and strand
   // the PR's queue without a drainer (I5). OOM exits the JVM first (-XX:+ExitOnOutOfMemoryError).
-  private Outcome execute(Job job) {
+  private ReviewResult execute(Job job) {
     try {
       return jobs.execute(job);
     } catch (Throwable jobFailure) {
-      return FailureClassifier.classify(jobFailure);
+      return new UnhandledOutcome(FailureClassifier.classify(jobFailure));
     }
   }
 }
