@@ -48,7 +48,7 @@ class ClaimStepTest {
   private static final Instant OCCURRED_AT = Instant.parse("2026-07-05T09:59:00Z");
   private static final Instant FIRST_RECEIVED = Instant.parse("2026-07-05T10:00:00Z");
   private static final AttemptContext CTX =
-      new AttemptContext(FIRST_RECEIVED, RetryCounters.NONE, RepoConfig.DEFAULTS);
+      new AttemptContext(FIRST_RECEIVED, RetryCounters.NONE, RepoConfig.DEFAULTS, RecordSources.ANY);
   private static final ClaimResult.Claimed CLAIMED = new ClaimResult.Claimed(42L, 1, 0, null, null);
 
   @Mock private ReviewRepository reviews;

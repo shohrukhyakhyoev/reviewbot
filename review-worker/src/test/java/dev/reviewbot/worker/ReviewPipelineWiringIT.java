@@ -12,18 +12,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Properties;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.apache.kafka.common.record.TimestampType;
+import org.apache.kafka.common.serialization.ByteArrayDeserializer;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RedissonClient;
@@ -34,29 +43,39 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.KafkaContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
 import software.amazon.awssdk.services.kms.KmsClient;
 
 import dev.reviewbot.shared.config.Topics;
 import dev.reviewbot.shared.crypto.AwsKmsKeyProvider;
 import dev.reviewbot.shared.crypto.EncryptedApiKey;
 import dev.reviewbot.shared.crypto.KeyCryptoService;
+import dev.reviewbot.shared.envelope.EnvelopeSerde;
 import dev.reviewbot.shared.envelope.EventType;
 import dev.reviewbot.shared.envelope.ReviewRequestedEnvelope;
+import dev.reviewbot.shared.failure.FailureClass;
+import dev.reviewbot.shared.failure.FailureClassifier;
 import dev.reviewbot.shared.failure.Outcome;
 import dev.reviewbot.shared.headers.HeaderCodec;
+import dev.reviewbot.shared.keys.PrKey;
 import dev.reviewbot.shared.keys.RedisKeys;
 import dev.reviewbot.shared.marker.MarkerCodec;
 import dev.reviewbot.shared.pipeline.HandledOutcome;
+import dev.reviewbot.shared.pipeline.RetryCounters;
 import dev.reviewbot.shared.pipeline.ReviewResult;
+import dev.reviewbot.shared.pipeline.UnhandledOutcome;
 import dev.reviewbot.shared.reviews.ReviewKey;
 import dev.reviewbot.worker.engine.CoalescePlan.Job;
 import dev.reviewbot.worker.engine.JobExecutor;
+import dev.reviewbot.worker.engine.OutcomeHandler;
 import dev.reviewbot.worker.support.TestPem;
 
 /**
- * The pipeline exactly as PipelineConfig wires it runs one event to a posted review with a valid
- * marker: real Postgres and Redis; GitHub, Anthropic and KMS on WireMock.
+ * The pipeline exactly as PipelineConfig wires it: one event to a posted review with a valid marker,
+ * and the §7.2 failure hops landing on real topics. Real Postgres, Redis and Kafka; GitHub,
+ * Anthropic and KMS on WireMock.
  */
 @SpringBootTest(properties = "reviewbot.worker.engine-autostart=false")
 class ReviewPipelineWiringIT {
@@ -73,6 +92,8 @@ class ReviewPipelineWiringIT {
   static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
   static final GenericContainer<?> REDIS =
       new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+  static final KafkaContainer KAFKA =
+      new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.6.1"));
   static final WireMockServer GITHUB = new WireMockServer(wireMockConfig().dynamicPort());
   static final WireMockServer ANTHROPIC = new WireMockServer(wireMockConfig().dynamicPort());
   static final WireMockServer KMS = new WireMockServer(wireMockConfig().dynamicPort());
@@ -80,6 +101,7 @@ class ReviewPipelineWiringIT {
   static {
     POSTGRES.start();
     REDIS.start();
+    KAFKA.start();
     Flyway.configure()
         .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
         .locations("filesystem:" + Path.of("..", "infra", "db", "migration").toAbsolutePath())
@@ -98,6 +120,7 @@ class ReviewPipelineWiringIT {
 
   @DynamicPropertySource
   static void services(DynamicPropertyRegistry registry) {
+    registry.add("reviewbot.worker.kafka-bootstrap-servers", KAFKA::getBootstrapServers);
     registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
     registry.add("spring.datasource.username", POSTGRES::getUsername);
     registry.add("spring.datasource.password", POSTGRES::getPassword);
@@ -119,12 +142,13 @@ class ReviewPipelineWiringIT {
   @Autowired private RedissonClient redisson;
   @Autowired private MarkerCodec markers;
   @Autowired private KmsClient kms;
+  @Autowired private OutcomeHandler outcomes;
 
   @Test
   void oneEventRunsThroughTheWiredPipelineToAPostedMarkedReview() throws Exception {
     storeApiKey();
 
-    ReviewResult result = jobs.execute(job());
+    ReviewResult result = jobs.execute(job(7));
 
     assertThat(result).isEqualTo(new HandledOutcome(Outcome.SUCCESS));
     var live = new ReviewKey(INSTALLATION, "acme/shop", 7, HEAD, 1);
@@ -146,6 +170,131 @@ class ReviewPipelineWiringIT {
         .isTrue();
   }
 
+  // Another worker holds the PR lock: a DEFER inside the lock, filed by RetryDlqActions (unclaimed).
+  @Test
+  void aLockHeldDeferLandsOnTheRetryTopicWithCodecHeaders() throws Exception {
+    storeApiKey();
+    Job job = job(8);
+
+    ReviewResult result = whileAnotherWorkerHoldsTheLock(8, () -> jobs.execute(job));
+
+    assertThat(result).isInstanceOf(HandledOutcome.class);
+    assertThat(result.outcome())
+        .isInstanceOfSatisfying(
+            Outcome.Defer.class, d -> assertThat(d.failureClass()).isEqualTo(FailureClass.LOCK_HELD));
+    ConsumerRecord<String, byte[]> retry = firstRecord(Topics.REVIEW_RETRY, "42:acme/shop:8");
+    assertThat(retry.value()).isEqualTo(job.record().value());
+    assertThat(decode(retry, HeaderCodec.FAILURE_CLASS)).isEqualTo("LOCK_HELD");
+    RetryCounters counters = RetryCounters.fromHeaders(name -> lastValue(retry, name));
+    assertThat(counters.errorAttempts()).isZero();
+    assertThat(counters.deferAttempts()).isEqualTo(1);
+    assertThat(counters.firstDeferredAt()).isNotNull();
+    assertThat(decode(retry, HeaderCodec.NOT_BEFORE))
+        .isEqualTo(counters.firstDeferredAt().plusSeconds(30));
+    assertThat(decode(retry, HeaderCodec.FIRST_RECEIVED_AT))
+        .isEqualTo(decode(job.record(), HeaderCodec.FIRST_RECEIVED_AT));
+  }
+
+  // The live fetch's 404 is a gate failure: the engine's handler files it and upserts FAILED (C-6).
+  @Test
+  void aTerminalBeforeTheLockLandsOnTheDlqWithACompleteEnvelope() throws Exception {
+    storeApiKey();
+    Job job = job(9);
+
+    outcomes.handle(job.record(), executeLikeTheDrainer(job));
+
+    ConsumerRecord<String, byte[]> dlq = firstRecord(Topics.REVIEW_DLQ, "42:acme/shop:9");
+    assertThat(decode(dlq, HeaderCodec.FAILURE_CLASS)).isEqualTo("PR_NOT_FOUND");
+    JsonNode body = JSON.readTree(dlq.value());
+    JsonNode metadata = body.get("metadata");
+    assertThat(metadata.get("failure_class").asText()).isEqualTo("PR_NOT_FOUND");
+    assertThat(metadata.get("installation_id").asLong()).isEqualTo(INSTALLATION);
+    assertThat(metadata.get("repo_full_name").asText()).isEqualTo("acme/shop");
+    assertThat(metadata.get("pr_number").asInt()).isEqualTo(9);
+    assertThat(metadata.get("head_sha").asText()).isEqualTo(HEAD);
+    assertThat(metadata.get("error_attempts").asInt()).isZero();
+    assertThat(metadata.get("defer_attempts").asInt()).isZero();
+    assertThat(metadata.get("exception").get("type").asText()).isNotBlank();
+    assertThat(metadata.get("exception").get("http_status").asInt()).isEqualTo(404);
+    assertThat(metadata.get("first_received_at").asText()).isNotBlank();
+    assertThat(metadata.get("dlq_at").asText()).isNotBlank();
+    assertThat(metadata.at("/origin/topic").asText()).isEqualTo(Topics.REVIEW_REQUESTED);
+    assertThat(metadata.at("/origin/offset").asLong()).isEqualTo(job.record().offset());
+    assertThat(body.get("original_event")).isEqualTo(JSON.readTree(job.record().value()));
+    assertThat(
+            jdbc.queryForMap(
+                "SELECT status, failure_class FROM reviews WHERE installation_id = ? AND pr_number = 9",
+                INSTALLATION))
+        .containsEntry("status", "FAILED")
+        .containsEntry("failure_class", "PR_NOT_FOUND");
+  }
+
+  // The drainer's catch-all: a gate failure is thrown, already classified.
+  private ReviewResult executeLikeTheDrainer(Job job) {
+    try {
+      return jobs.execute(job);
+    } catch (Throwable failure) {
+      return new UnhandledOutcome(FailureClassifier.classify(failure));
+    }
+  }
+
+  private ReviewResult whileAnotherWorkerHoldsTheLock(int pr, Callable<ReviewResult> work)
+      throws Exception {
+    var lock = redisson.getLock(RedisKeys.lock(new PrKey(INSTALLATION, "acme/shop", pr)));
+    var held = new CountDownLatch(1);
+    var done = new CountDownLatch(1);
+    Thread holder =
+        Thread.ofPlatform()
+            .start(
+                () -> {
+                  lock.lock();
+                  try {
+                    held.countDown();
+                    done.await();
+                  } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                  } finally {
+                    lock.unlock();
+                  }
+                });
+    held.await();
+    try {
+      return work.call();
+    } finally {
+      done.countDown();
+      holder.join();
+    }
+  }
+
+  private static ConsumerRecord<String, byte[]> firstRecord(String topic, String key) {
+    var props = new Properties();
+    props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers());
+    props.put(ConsumerConfig.GROUP_ID_CONFIG, "it-" + topic + "-" + key);
+    props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+    try (var consumer =
+        new KafkaConsumer<>(props, new StringDeserializer(), new ByteArrayDeserializer())) {
+      consumer.subscribe(List.of(topic));
+      long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+      while (System.nanoTime() < deadline) {
+        for (ConsumerRecord<String, byte[]> record : consumer.poll(Duration.ofMillis(500))) {
+          if (key.equals(record.key())) {
+            return record;
+          }
+        }
+      }
+    }
+    throw new AssertionError("no record with key " + key + " on " + topic);
+  }
+
+  private static <T> T decode(ConsumerRecord<String, byte[]> record, HeaderCodec.Header<T> header) {
+    return header.decode(lastValue(record, header.name()));
+  }
+
+  private static byte[] lastValue(ConsumerRecord<String, byte[]> record, String name) {
+    var header = record.headers().lastHeader(name);
+    return header == null ? null : header.value();
+  }
+
   private void storeApiKey() {
     EncryptedApiKey key =
         new KeyCryptoService(new AwsKmsKeyProvider(kms, "alias/reviewbot-test"))
@@ -155,6 +304,7 @@ class ReviewPipelineWiringIT {
         INSERT INTO installations (installation_id, api_key_encrypted_dek, api_key_nonce,
                                    api_key_ciphertext, api_key_version)
         VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT (installation_id) DO NOTHING
         """,
         INSTALLATION,
         key.encryptedDek(),
@@ -163,18 +313,19 @@ class ReviewPipelineWiringIT {
         key.keyVersion());
   }
 
-  private static Job job() {
+  private static Job job(int pr) {
     var event =
         new ReviewRequestedEnvelope(
-            1, "event-1", "delivery-1", EventType.REVIEW_REQUESTED, Instant.now(), INSTALLATION,
-            "acme/shop", 7, HEAD, false, false, "alice", "COLLABORATOR");
+            1, "event-" + pr, "delivery-" + pr, EventType.REVIEW_REQUESTED, Instant.now(),
+            INSTALLATION, "acme/shop", pr, HEAD, false, false, "alice", "COLLABORATOR");
     var headers = new RecordHeaders();
     headers.add(
         HeaderCodec.FIRST_RECEIVED_AT.name(), HeaderCodec.FIRST_RECEIVED_AT.encode(Instant.now()));
     var record =
         new ConsumerRecord<>(
-            Topics.REVIEW_REQUESTED, 0, 1L, Instant.now().toEpochMilli(), TimestampType.CREATE_TIME,
-            -1, -1, "42:acme/shop:7", new byte[0], headers, Optional.<Integer>empty());
+            Topics.REVIEW_REQUESTED, 0, pr, Instant.now().toEpochMilli(), TimestampType.CREATE_TIME,
+            -1, -1, "42:acme/shop:" + pr, EnvelopeSerde.toBytes(event), headers,
+            Optional.<Integer>empty());
     return new Job(record, event);
   }
 
@@ -199,6 +350,20 @@ class ReviewPipelineWiringIT {
                      "updated_at":"2026-12-16T09:30:00Z","user":{"login":"alice"},
                      "author_association":"COLLABORATOR"}
                     """)));
+    GITHUB.stubFor(
+        get(urlEqualTo("/repos/acme/shop/pulls/8"))
+            .willReturn(
+                json(
+                    200,
+                    """
+                    {"number":8,"state":"open","merged":false,"draft":false,
+                     "head":{"sha":"abc123","ref":"feature"},"base":{"sha":"base000","ref":"main"},
+                     "updated_at":"2026-12-16T09:30:00Z","user":{"login":"alice"},
+                     "author_association":"COLLABORATOR"}
+                    """)));
+    GITHUB.stubFor(
+        get(urlEqualTo("/repos/acme/shop/pulls/9"))
+            .willReturn(json(404, "{\"message\":\"Not Found\"}")));
     GITHUB.stubFor(
         get(urlEqualTo("/repos/acme/shop/collaborators/alice/permission"))
             .willReturn(json(200, "{\"permission\":\"write\"}")));

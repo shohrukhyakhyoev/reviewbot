@@ -22,6 +22,7 @@ import org.mockito.ArgumentCaptor;
 import dev.reviewbot.shared.config.RepoConfig;
 import dev.reviewbot.shared.config.RepoConfigSource;
 import dev.reviewbot.shared.config.Topics;
+import dev.reviewbot.shared.dlq.Origin;
 import dev.reviewbot.shared.envelope.EventType;
 import dev.reviewbot.shared.envelope.ReviewRequestedEnvelope;
 import dev.reviewbot.shared.failure.Outcome;
@@ -29,6 +30,7 @@ import dev.reviewbot.shared.headers.HeaderCodec;
 import dev.reviewbot.shared.headers.HeaderDecodeException;
 import dev.reviewbot.shared.pipeline.AttemptContext;
 import dev.reviewbot.shared.pipeline.HandledOutcome;
+import dev.reviewbot.shared.pipeline.RecordSource;
 import dev.reviewbot.shared.pipeline.RetryCounters;
 import dev.reviewbot.shared.pipeline.ReviewPipeline;
 import dev.reviewbot.worker.engine.CoalescePlan.Job;
@@ -42,6 +44,10 @@ class ReviewJobExecutorTest {
       new ReviewRequestedEnvelope(
           1, "event-1", "delivery-1", EventType.REVIEW_REQUESTED, RECEIVED, 12345L, "acme/app", 17,
           "abc123", false, false, "alice", null);
+
+  private static final byte[] BYTES = "{\"event_id\":\"event-1\"}".getBytes(StandardCharsets.UTF_8);
+  private static final RecordSource SOURCE =
+      new RecordSource(BYTES, new Origin(Topics.REVIEW_REQUESTED, 0, 7L), null);
 
   private final ReviewPipeline pipeline = mock(ReviewPipeline.class);
   private final ReviewJobExecutor executor =
@@ -59,7 +65,8 @@ class ReviewJobExecutorTest {
 
     assertThat(contextPassed())
         .isEqualTo(
-            new AttemptContext(RECEIVED, new RetryCounters(2, 1, DEFERRED), RepoConfig.DEFAULTS));
+            new AttemptContext(
+                RECEIVED, new RetryCounters(2, 1, DEFERRED), RepoConfig.DEFAULTS, SOURCE));
   }
 
   @Test
@@ -69,7 +76,20 @@ class ReviewJobExecutorTest {
     assertThat(contextPassed())
         .isEqualTo(
             new AttemptContext(
-                Instant.ofEpochMilli(BROKER_TIMESTAMP), RetryCounters.NONE, RepoConfig.DEFAULTS));
+                Instant.ofEpochMilli(BROKER_TIMESTAMP),
+                RetryCounters.NONE,
+                RepoConfig.DEFAULTS,
+                SOURCE));
+  }
+
+  @Test
+  void theTraceHeaderTravelsWithTheSource() {
+    var headers = new RecordHeaders();
+    headers.add(HeaderCodec.TRACE_ID.name(), HeaderCodec.TRACE_ID.encode("trace-9"));
+
+    executor.execute(job(headers));
+
+    assertThat(contextPassed().source().traceId()).isEqualTo("trace-9");
   }
 
   // The pipeline's answer says whether it was acted on; rewrapping it would lose that.
@@ -110,7 +130,7 @@ class ReviewJobExecutorTest {
             -1,
             -1,
             "12345:acme/app:17",
-            new byte[0],
+            BYTES,
             headers,
             Optional.<Integer>empty());
     return new Job(record, EVENT);

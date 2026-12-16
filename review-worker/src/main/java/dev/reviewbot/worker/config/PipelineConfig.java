@@ -30,6 +30,7 @@ import dev.reviewbot.shared.github.GitHubAppCredentials;
 import dev.reviewbot.shared.github.GitHubClient;
 import dev.reviewbot.shared.github.LoggingGitHubMetrics;
 import dev.reviewbot.shared.installations.InstallationRepository;
+import dev.reviewbot.shared.kafka.KafkaHopProducer;
 import dev.reviewbot.shared.kafka.ProducerSettings;
 import dev.reviewbot.shared.marker.MarkerCodec;
 import dev.reviewbot.shared.marker.MarkerSearch;
@@ -38,15 +39,19 @@ import dev.reviewbot.shared.pipeline.AuthorPermissionCache;
 import dev.reviewbot.shared.pipeline.BlindPost;
 import dev.reviewbot.shared.pipeline.ClaimStep;
 import dev.reviewbot.shared.pipeline.FullPrDiffSource;
+import dev.reviewbot.shared.pipeline.HopDecision;
+import dev.reviewbot.shared.pipeline.LandingProducer;
 import dev.reviewbot.shared.pipeline.LockedReview;
 import dev.reviewbot.shared.pipeline.LoggingOutcomeMetrics;
-import dev.reviewbot.shared.pipeline.LoudOutcomeActions;
+import dev.reviewbot.shared.pipeline.OutcomeActions;
 import dev.reviewbot.shared.pipeline.OutcomeMetrics;
+import dev.reviewbot.shared.pipeline.RetryDlqActions;
 import dev.reviewbot.shared.pipeline.ReviewBody;
 import dev.reviewbot.shared.pipeline.ReviewFinalize;
 import dev.reviewbot.shared.pipeline.ReviewGates;
 import dev.reviewbot.shared.pipeline.ReviewGeneration;
 import dev.reviewbot.shared.pipeline.ReviewPipeline;
+import dev.reviewbot.shared.pipeline.UnhandledFiling;
 import dev.reviewbot.shared.provider.CallDecorator;
 import dev.reviewbot.shared.redis.DedupService;
 import dev.reviewbot.shared.redis.ReviewLockService;
@@ -60,6 +65,12 @@ import dev.reviewbot.worker.review.ReviewJobExecutor;
 @Configuration
 @EnableConfigurationProperties(PipelineProperties.class)
 class PipelineConfig {
+
+  // Not in the spec (§17 row 37 says only "with backoff"): short enough to drain fast after a broker
+  // blip, capped so a long outage does not hammer it.
+  private static final Duration HOP_RETRY_FIRST_WAIT = Duration.ofMillis(200);
+  private static final Duration HOP_RETRY_MAX_WAIT = Duration.ofSeconds(30);
+
 
   // §12 has no KMS row (E5-3 follow-up for E11); one decrypt is a small call, so the Postgres
   // budget is the closest bound we have.
@@ -176,7 +187,7 @@ class PipelineConfig {
       BotIdentity bot,
       MarkerCodec markers,
       AnthropicReviewGeneratorFactory generators,
-      OutcomeMetrics metrics) {
+      OutcomeActions actions) {
     var post =
         new BlindPost(
             new ReviewBody(markers),
@@ -186,8 +197,7 @@ class PipelineConfig {
             new ReviewFinalize(reviews, dedup));
     var generation = new ReviewGeneration(generators, new FullPrDiffSource(github), post);
     var locked =
-        new LockedReview(
-            locks, new ClaimStep(reviews, dedup), generation, new LoudOutcomeActions(metrics));
+        new LockedReview(locks, new ClaimStep(reviews, dedup), generation, actions);
     return new ReviewPipeline(gates, locked);
   }
 
@@ -197,9 +207,30 @@ class PipelineConfig {
     return new ReviewJobExecutor(pipeline, RepoConfigSource.defaults());
   }
 
+  /** V-2: retries a hop's produce while holding the permit; the alert fires on every failure. */
   @Bean
-  OutcomeHandler outcomeHandler(OutcomeMetrics metrics) {
-    return new CompletionHandler(metrics);
+  LandingProducer landingProducer(
+      Producer<String, byte[]> hopProducer, ReviewbotProperties reviewbot, OutcomeMetrics metrics) {
+    return new LandingProducer(
+        new KafkaHopProducer(hopProducer, reviewbot.timeouts().gatewayProduce()),
+        HOP_RETRY_FIRST_WAIT,
+        HOP_RETRY_MAX_WAIT,
+        Thread::sleep,
+        metrics);
+  }
+
+  @Bean
+  OutcomeActions outcomeActions(
+      ReviewbotProperties reviewbot, LandingProducer landing, ReviewRepository reviews) {
+    return new RetryDlqActions(
+        new HopDecision(reviewbot.backoff()), landing, reviews, Clock.systemUTC());
+  }
+
+  @Bean
+  OutcomeHandler outcomeHandler(
+      OutcomeMetrics metrics, OutcomeActions actions, LandingProducer landing) {
+    return new CompletionHandler(
+        metrics, new UnhandledFiling(actions, landing, Clock.systemUTC()));
   }
 
   /**

@@ -10,7 +10,7 @@ import dev.reviewbot.shared.reviews.ReviewKey;
  * row, then produce to retry; TERMINAL produces to the DLQ first, then writes {@code FAILED} (C-6),
  * so a failed DLQ produce leaves a row the next attempt can still dead-letter. {@link LockedReview}
  * runs them before it releases the PR lock, so no other worker can take over a row that is still
- * being parked (E5-9b implements them).
+ * being parked.
  *
  * <p>Throw only if nothing was produced: the caller then routes the failure as a fresh outcome.
  * Once the produce has landed, the record's next hop exists, so a later failure (say, the row
@@ -27,9 +27,10 @@ public interface OutcomeActions {
 
   /**
    * This attempt owns no row: never park or update a row by id. A TERMINAL still upserts its
-   * {@code FAILED} row by {@code key}, the live-SHA key step 6 acted on, never the event's SHA
-   * (C-6; a row on a superseded SHA would make a later revert to it look already failed, P1-1).
+   * {@code FAILED} row by {@code key} (C-6): the live-SHA key step 6 acted on when the lock was
+   * reached, else the event's key (the engine, before step 3, knows no other).
    */
   void onUnclaimed(
       Outcome outcome, ReviewKey key, ReviewRequestedEnvelope event, AttemptContext ctx);
+
 }

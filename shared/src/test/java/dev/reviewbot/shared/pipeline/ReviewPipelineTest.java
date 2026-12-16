@@ -45,7 +45,7 @@ class ReviewPipelineTest {
           "alice",
           "CONTRIBUTOR");
   private static final AttemptContext CTX =
-      new AttemptContext(FIRST_RECEIVED, RetryCounters.NONE, RepoConfig.DEFAULTS);
+      new AttemptContext(FIRST_RECEIVED, RetryCounters.NONE, RepoConfig.DEFAULTS, RecordSources.ANY);
   // The gates proceed with the live head SHA, newer than the event's abc123.
   private static final GateResult.Proceed PROCEED =
       new GateResult.Proceed(

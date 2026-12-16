@@ -64,7 +64,7 @@ class LockedReviewTest {
           "alice",
           "CONTRIBUTOR");
   private static final AttemptContext CTX =
-      new AttemptContext(FIRST_RECEIVED, RetryCounters.NONE, RepoConfig.DEFAULTS);
+      new AttemptContext(FIRST_RECEIVED, RetryCounters.NONE, RepoConfig.DEFAULTS, RecordSources.ANY);
   private static final ClaimResult.Claimed CLAIMED = new ClaimResult.Claimed(42L, 1, 0, null, null);
 
   @Mock private ReviewLockService locks;
@@ -272,7 +272,7 @@ class LockedReviewTest {
   void theHeaderSeededCountersReachTheClaimTheLaterStepsAndTheActionsUnchanged() {
     AttemptContext retried =
         new AttemptContext(
-            FIRST_RECEIVED, new RetryCounters(3, 1, FIRST_RECEIVED), RepoConfig.DEFAULTS);
+            FIRST_RECEIVED, new RetryCounters(3, 1, FIRST_RECEIVED), RepoConfig.DEFAULTS, RecordSources.ANY);
     when(claims.claim(LIVE_KEY, EVENT, retried)).thenReturn(new ClaimDecision.Continue(CLAIMED));
     when(afterClaim.run(PROCEED, CLAIMED, retried)).thenReturn(new Outcome.Success());
 

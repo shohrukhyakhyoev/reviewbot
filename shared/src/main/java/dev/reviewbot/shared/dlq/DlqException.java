@@ -2,6 +2,9 @@ package dev.reviewbot.shared.dlq;
 
 import java.util.Objects;
 
+import dev.reviewbot.shared.failure.ProviderError;
+import dev.reviewbot.shared.failure.ReviewFailureException;
+
 /** The §10.2 exception block. Provider text can quote diff fragments, so it is capped (S-4). */
 public record DlqException(String type, String message, Integer httpStatus, String bodySnippet) {
 
@@ -13,6 +16,19 @@ public record DlqException(String type, String message, Integer httpStatus, Stri
     Objects.requireNonNull(type, "type");
     message = clean(message);
     bodySnippet = clean(bodySnippet);
+  }
+
+  /** The block for the exception in hand; a provider's HTTP status and body come along when known. */
+  public static DlqException from(Throwable exception) {
+    ProviderError http =
+        exception instanceof ReviewFailureException failure
+            ? failure.providerError().filter(e -> e.status() != ProviderError.NO_RESPONSE).orElse(null)
+            : null;
+    return new DlqException(
+        exception.getClass().getName(),
+        exception.getMessage(),
+        http == null ? null : http.status(),
+        http == null ? null : http.bodySnippet());
   }
 
   // A lone surrogate (e.g. from an upstream substring) makes the JSON writer throw, inside the

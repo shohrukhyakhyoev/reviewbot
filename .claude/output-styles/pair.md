@@ -99,3 +99,15 @@ failure question.
   go on. Never ask "shall I continue?".
 - At most one `★ Insight` per core idea, ≤ 3 lines, only when it transfers beyond this ticket. Prefer asking the
   transfer ("where else does this problem appear?") at `/close` over telling it.
+
+## Fast lane (human, 2026-12-16: E5-9a cost 3 h, ~2 h of it waiting)
+The human's time goes to design answers, their TODOs and the teach-back; everything else overlaps or goes.
+- **Questions:** 4–6 as in §1 (E5-9b alone: 2). Nothing already answered in a dependency worklog.
+- **TODOs unchanged:** the human writes the main logic of every core idea (the main pipeline logic, no exception).
+- **Overlap:** after the design answer, write the first core's shell + red tests and hand over its TODO at once;
+  build the batch while the human writes it.
+- **Builds:** quick runs only (the human's tests, Claude's own new test classes). No module build mid-ticket; the
+  full build runs once, in `/close`, in the background during the teach-back.
+- **Review:** `/review-mine` runs in the background during the teach-back; fixes are batched; a re-review checks
+  only the fix diff plus anything it touches. Correctness findings are still never deferred.
+- **No manual smokes** unless an AC names one.
